@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\LogBundle\Tests\Fixtures;
 
 use Austral\AdminBundle\AustralAdminBundle;
+use Austral\DesignBundle\AustralDesignBundle;
 use Austral\EntityBundle\AustralEntityBundle;
 use Austral\EntityFileBundle\AustralEntityFileBundle;
 use Austral\FilterBundle\AustralFilterBundle;
@@ -31,7 +32,7 @@ use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Austral\ToolsBundle\AustralToolsBundle;
 use Composer\InstalledVersions;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
-use Psr\Log\NullLogger;
+use Psr\Log\LogLevel;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -43,7 +44,9 @@ use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\HttpKernel\Log\Logger;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\UX\TwigComponent\TwigComponentBundle;
 
 /**
  * Application of the functional tests of the bridge with admin-bundle: the admin on SQLite, with security-bundle
@@ -58,6 +61,7 @@ final class AdminKernel extends Kernel
     yield new FrameworkBundle();
     yield new SecurityBundle();
     yield new TwigBundle();
+    yield new TwigComponentBundle();
     yield new DoctrineBundle();
     yield new AustralToolsBundle();
     yield new AustralEntityBundle();
@@ -67,6 +71,8 @@ final class AdminKernel extends Kernel
     yield new AustralListBundle();
     yield new AustralFilterBundle();
     yield new AustralSecurityBundle();
+    // The templates of the admin are those of the design system
+    yield new AustralDesignBundle();
     yield new AustralAdminBundle();
     yield new AustralLogBundle();
   }
@@ -137,6 +143,8 @@ final class AdminKernel extends Kernel
         'default_locale' => 'en',
         'property_access' => true,
         'router' => ['utf8' => true],
+        // asset() of the layout of the admin: symfony/asset comes with admin-bundle, not enabled by itself here
+        'assets' => true,
       ]);
       $container->loadFromExtension('twig', ['strict_variables' => true]);
       $container->loadFromExtension('doctrine', [
@@ -178,9 +186,13 @@ final class AdminKernel extends Kernel
           ['path' => '^%austral_admin.path%', 'roles' => 'ROLE_ADMIN_ACCESS'],
         ],
       ]);
-      $container->loadFromExtension('austral_admin', []);
+      $container->loadFromExtension('twig_component', ['anonymous_template_directory' => 'components/']);
+      // The build of the admin (austral_admin_styles(), austral_admin_scripts()): an entrypoints.json of test
+      $container->loadFromExtension('austral_admin', ['build' => __DIR__.'/build/entrypoints.json']);
 
-      $container->register('logger', NullLogger::class);
+      // The critical errors only (a 500, not the expected 403 / 404) on the output of the tests: the exception
+      // behind a 500 is shown with the failure
+      $container->register('logger', Logger::class)->setArguments([LogLevel::CRITICAL, 'php://stderr']);
     });
   }
 
