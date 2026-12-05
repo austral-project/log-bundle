@@ -14,14 +14,14 @@ austral_admin:
   modules:
     log:
       name:                       Log
-      picto:                      austral-picto-alert
+      picto:                      austral-picto/circle-alert
       route:                      log
       navigation:
         position:                 2000
       children:
         errors:
           name:                   Errors
-          picto:                  austral-picto-alert
+          picto:                  austral-picto/circle-alert
           pictoTile:              alert
           route:                  errors
           class:                  Austral\LogBundle\Bridge\Admin\ErrorLogAdmin
