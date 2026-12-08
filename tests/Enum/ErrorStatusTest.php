@@ -37,4 +37,13 @@ final class ErrorStatusTest extends TestCase
     self::assertTrue(ErrorStatus::Resolved->isRegressedByRecurrence());
     self::assertFalse(ErrorStatus::Ignored->isRegressedByRecurrence());
   }
+
+  public function testEveryStatusHasAPicto(): void
+  {
+    foreach (ErrorStatus::cases() as $status)
+    {
+      self::assertStringStartsWith('austral-picto/', $status->picto(), sprintf('The status "%s" has a picto of design-bundle, named with its folder.', $status->value));
+    }
+    self::assertSame('austral-picto/circle-check-out', ErrorStatus::Resolved->picto());
+  }
 }

@@ -29,7 +29,7 @@ final class ErrorModuleTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/log');
 
     self::assertResponseIsSuccessful();
-    self::assertSame([self::LIST], $crawler->filter('.austral-admin-tiles a')->each(static fn ($link): string => (string) $link->attr('href')));
+    self::assertSame([self::LIST], $crawler->filter('.tiles-area a.tile-link')->each(static fn ($link): string => (string) $link->attr('href')));
   }
 
   public function testTheListOfTheErrors(): void
@@ -49,6 +49,11 @@ final class ErrorModuleTest extends AdminWebTestCase
     self::assertSame(0, $crawler->filter('a[href$="/edit"]')->count(), 'No form.');
     self::assertGreaterThan(0, $crawler->filter('form[action*="/'.$resolved->getId().'/status?value=new"]')->count(), 'A resolved error can be reopened from the list.');
     self::assertSame(0, $crawler->filter('form[action*="/'.$resolved->getId().'/status?value=resolved"]')->count(), 'Not resolved again.');
+    $row = $crawler->filter('tbody tr')->reduce(static fn ($tr): bool => str_contains($tr->text(), 'Payment refused'));
+    self::assertCount(1, $row->filter('td.austral-list-actions > .buttons-area .austral-list-action-group'), 'The actions of a row: one button and its toast.');
+    self::assertCount(1, $row->filter('.austral-list-action-menu form[action*="/status?value=new"]'), 'The statuses are in the toast.');
+    self::assertCount(1, $row->filter('.austral-list-action-menu button[data-confirm-url$="/delete"]'), 'The deletion too: a button of the confirmation modal (POST sent by the modal).');
+    self::assertSame($row->filter('td.austral-list-actions form')->count(), $row->filter('.austral-list-action-menu form')->count(), 'No button outside the toast.');
 
     $crawler = $this->client->request('GET', self::LIST.'?filters[default][status]=resolved');
     self::assertResponseIsSuccessful();
@@ -75,7 +80,9 @@ final class ErrorModuleTest extends AdminWebTestCase
     self::assertStringContainsString('order_pay', $page);
     self::assertStringContainsString('App\Service\OrderService->pay()', $page);
     self::assertStringContainsString('"order": 12', $crawler->filter('.austral-log-occurrence pre')->text());
-    self::assertSame(['progress', 'resolve', 'ignore', 'archive'], $crawler->filter('.austral-log-error-statuses button')->each(static fn ($button): string => str_replace('austral-log-status-', '', (string) $button->attr('class'))), 'Every status but the current one.');
+    self::assertSame(['progress', 'resolve', 'ignore', 'archive'], $crawler->filter('.austral-log-error-statuses button')->each(static fn ($button): string => (string) $button->attr('data-status')), 'Every status but the current one.');
+    self::assertCount(4, $crawler->filter('.austral-log-error-statuses button .picto'), 'Every button of status has the picto of its status.');
+    self::assertCount(1, $crawler->filter('.austral-log-error-aside .picto'), 'The current status has its picto.');
   }
 
   public function testTheStatusIsChangedWithTheStatusManager(): void

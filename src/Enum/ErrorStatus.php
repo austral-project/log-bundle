@@ -27,6 +27,14 @@ enum ErrorStatus: string
   case Ignored = 'ignored';
   case Archived = 'archived';
 
+  public const array PICTOS = [
+    self::New->name => 'austral-picto/caution',
+    self::InProgress->name => 'austral-picto/clock',
+    self::Resolved->name => 'austral-picto/circle-check-out',
+    self::Ignored->name => 'austral-picto/eyenot',
+    self::Archived->name => 'austral-picto/save',
+  ];
+
   /**
    * regressions
    * The statuses that go back to New when the error comes back.
@@ -57,5 +65,15 @@ enum ErrorStatus: string
   public function afterRecurrence(): self
   {
     return $this->isRegressedByRecurrence() ? self::New : $this;
+  }
+
+  /**
+   * picto
+   *
+   * @return string
+   */
+  public function picto(): string
+  {
+    return array_key_exists($this->name, self::PICTOS) ? self::PICTOS[$this->name] : '';
   }
 }

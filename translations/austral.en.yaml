@@ -1,0 +1,60 @@
+# Translations of log-bundle in the admin (domain austral).
+pages:
+  names:
+    log:
+      singular:                                 Log
+      plural:                                   Logs
+    logErrors:
+      singular:                                 Error
+      plural:                                   Errors
+
+log:
+  actions:
+    show:                                       Show
+    progress:                                   In progress
+    resolve:                                    Resolved
+    ignore:                                     Ignore
+    archive:                                    Archive
+    reopen:                                     Reopen
+  status:
+    new:                                        New
+    in_progress:                                In progress
+    resolved:                                   Resolved
+    ignored:                                    Ignored
+    archived:                                   Archived
+  fields:
+    search:                                     Search
+    status:                                     Status
+    level:                                      Level
+    channel:                                    Channel
+    exceptionClass:                             Error
+    message:                                    Message
+    file:                                       File
+    occurrences:                                Occurrences
+    firstSeen:                                  First seen
+    lastSeen:                                   Last seen
+    regressedAt:                                Back on
+    statusChangedAt:                            Status changed on
+    url:                                        URL
+    route:                                      Route
+    userId:                                     User
+  occurrences:
+    title:                                      '{0} No occurrence kept|{1} The last occurrence|]1,Inf[ The %count% last occurrences'
+    none:                                       No occurrence kept.
+    context:                                    Context
+  configuration:
+    enabled:
+      entitled:                                 Recording of the errors
+      description:                              The errors of the site are recorded ("austral_log.enabled").
+    tables:
+      entitled:                                 Tables of the errors
+      description:                              'The tables austral_log_error and austral_log_error_occurrence cannot be read: create them with the migrations.'
+    new:
+      entitled:                                 New errors
+      description:                              The errors not handled yet (status "New").
+
+configuration:
+  descriptions:
+    log:                                        The recording of the errors of the site.
+  categories:
+    log:                                        Errors of the site

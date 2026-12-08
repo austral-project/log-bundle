@@ -22,7 +22,7 @@ austral_admin:
         errors:
           name:                   Errors
           picto:                  austral-picto/circle-alert
-          pictoTile:              alert
+          pictoTile:              warning
           route:                  errors
           class:                  Austral\LogBundle\Bridge\Admin\ErrorLogAdmin
           entity_manager:         austral.entity_manager.error_log

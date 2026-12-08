@@ -1,0 +1,135 @@
+{#
+ # This file is part of the Austral Log Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Page of an error in the admin (action "show" of the module log/errors). Variables: module, error, level,
+ # occurrences (the last ones), statuses (name => label, url, value, picto) and list_url. The pictos of the statuses
+ # come from ErrorStatus::picto().
+ #
+ # As the form of an entity: the headband holds the title, the link back to the list and the buttons of the statuses
+ # (a POST form each); the main column holds the message and the last occurrences (trace, context); the details of
+ # the error are in a column on the right of the page, the height of the screen (.austral-admin-aside), after the
+ # main block of the layout (block body).
+ # Override it in templates/bundles/AustralLogBundle/admin/error.html.twig.
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+{%- set heading = error.exceptionClass ?? error.channel -%}
+{%- set date_format = 'Y-m-d H:i:s' -%}
+
+{%- block title -%}{{ heading }} - {{ parent() }}{%- endblock -%}
+
+{%- block body -%}
+  {{- parent() -}}
+  {#- The details of the error: the column on the right -#}
+  <aside class="austral-admin-aside austral-log-error-aside">
+    <dl class="austral-admin-details">
+      <dt>{{ 'log.fields.status'|trans }}</dt>
+      <dd>{% if error.status.picto %}<twig:Austral:Picto name="{{ error.status.picto }}" size="sm"/> {% endif %}{{ ('log.status.' ~ error.status.value)|trans }}</dd>
+      <dt>{{ 'log.fields.level'|trans }}</dt><dd>{{ level }}</dd>
+      <dt>{{ 'log.fields.channel'|trans }}</dt><dd>{{ error.channel }}</dd>
+      {%- if error.file -%}
+        <dt>{{ 'log.fields.file'|trans }}</dt><dd><code class="austral-admin-code">{{ error.file }}{% if error.line %}:{{ error.line }}{% endif %}</code></dd>
+      {%- endif -%}
+      <dt>{{ 'log.fields.occurrences'|trans }}</dt><dd>{{ error.occurrences }}</dd>
+      <dt>{{ 'log.fields.firstSeen'|trans }}</dt><dd>{{ error.firstSeen|date(date_format) }}</dd>
+      <dt>{{ 'log.fields.lastSeen'|trans }}</dt><dd>{{ error.lastSeen|date(date_format) }}</dd>
+      {%- if error.regressedAt -%}
+        <dt>{{ 'log.fields.regressedAt'|trans }}</dt><dd>{{ error.regressedAt|date(date_format) }}</dd>
+      {%- endif -%}
+      {%- if error.statusChangedAt -%}
+        <dt>{{ 'log.fields.statusChangedAt'|trans }}</dt><dd>{{ error.statusChangedAt|date(date_format) }}</dd>
+      {%- endif -%}
+    </dl>
+  </aside>
+{%- endblock -%}
+
+{%- block content -%}
+  <article class="austral-log-error">
+    {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+    <twig:Austral:Headband title="{{ heading }}" subTitle="{{ ('log.status.' ~ error.status.value)|trans({}, 'austral') ~ ' · ' ~ level }}">
+      <twig:block name="actions">
+        <twig:Austral:Button href="{{ list_url }}" entitled="{{ 'actions.back'|trans({}, 'austral') }}" theme="ghost" size="sm">
+          <twig:block name="picto"><twig:Austral:Picto name="austral-picto/arrow-left"/></twig:block>
+        </twig:Austral:Button>
+        {#- A POST form by status (CSRF token), given by the Admin only when granted -#}
+        {%- if statuses is not empty -%}
+          <div class="austral-log-error-statuses">
+            <twig:Austral:Buttons theme="right">
+              <twig:block name="buttons">
+                {%- for name, status in statuses -%}
+                  <form method="post" action="{{ status.url }}" class="austral-admin-inline">
+                    <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+                    <input type="hidden" name="value" value="{{ status.value }}">
+                    <input type="hidden" name="_back" value="show">
+                    <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ status.label|trans({}, 'austral') }}" theme="outline" size="sm" class="austral-log-status-{{ name }}" data-status="{{ name }}">
+                      <twig:block name="picto">{% if status.picto %}<twig:Austral:Picto name="{{ status.picto }}"/>{% endif %}</twig:block>
+                    </twig:Austral:Button>
+                  </form>
+                {%- endfor -%}
+              </twig:block>
+            </twig:Austral:Buttons>
+          </div>
+        {%- endif -%}
+      </twig:block>
+    </twig:Austral:Headband>
+
+    <div class="section-theme-secondary">
+      {#- The message of the error, whole -#}
+      <section class="austral-admin-card austral-log-error-message" aria-label="{{ 'log.fields.message'|trans }}">
+        {%- if "\n" in error.message -%}
+          <pre class="austral-admin-code" tabindex="0">{{ error.message }}</pre>
+        {%- else -%}
+          <p>{{ error.message }}</p>
+        {%- endif -%}
+      </section>
+
+      {#- The last occurrences: the trace (one block by exception, the first one of the last occurrence open) and the
+     # context -#}
+      <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'log.occurrences.title'|trans({'%count%': occurrences|length}, 'austral')|e }}"/>
+      {%- for occurrence in occurrences -%}
+        {%- set occurrence_id = 'austral-log-occurrence-' ~ loop.index -%}
+        <section class="austral-admin-card austral-log-occurrence" aria-labelledby="{{ occurrence_id }}">
+          <header class="austral-admin-card-header">
+            <h3 class="austral-admin-card-title" id="{{ occurrence_id }}">{{ occurrence.occurredAt|date(date_format) }}</h3>
+            <span class="austral-admin-card-meta">{{ occurrence.environment }}</span>
+          </header>
+          <dl class="austral-admin-details">
+            {%- if occurrence.url -%}
+              <dt>{{ 'log.fields.url'|trans }}</dt><dd>{{ occurrence.method }} <code class="austral-admin-code">{{ occurrence.url }}</code></dd>
+            {%- endif -%}
+            {%- if occurrence.route -%}
+              <dt>{{ 'log.fields.route'|trans }}</dt><dd><code class="austral-admin-code">{{ occurrence.route }}</code></dd>
+            {%- endif -%}
+            {%- if occurrence.userId -%}
+              <dt>{{ 'log.fields.userId'|trans }}</dt><dd>{{ occurrence.userId }}</dd>
+            {%- endif -%}
+            {%- if occurrence.message != error.message -%}
+              <dt>{{ 'log.fields.message'|trans }}</dt><dd>{{ occurrence.message }}</dd>
+            {%- endif -%}
+          </dl>
+          {%- for exception in occurrence.trace -%}
+            <details{% if loop.first and loop.parent.loop.first %} open{% endif %}>
+              <summary><code class="austral-admin-code">{{ exception.class }}</code>: {{ exception.message }} <code class="austral-admin-code">{{ exception.file }}:{{ exception.line }}</code></summary>
+              <ol class="austral-admin-code-list">
+                {%- for frame in exception.frames -%}
+                  <li><code>{{ frame.function }}()</code>{% if frame.file %} <code>{{ frame.file }}{% if frame.line %}:{{ frame.line }}{% endif %}</code>{% endif %}</li>
+                {%- endfor -%}
+              </ol>
+            </details>
+          {%- endfor -%}
+          {%- if occurrence.context is not empty -%}
+            <details>
+              <summary>{{ 'log.occurrences.context'|trans }}</summary>
+              <pre class="austral-admin-code" tabindex="0" aria-label="{{ 'log.occurrences.context'|trans }}">{{ occurrence.context|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE')) }}</pre>
+            </details>
+          {%- endif -%}
+        </section>
+      {%- else -%}
+        <p>{{ 'log.occurrences.none'|trans }}</p>
+      {%- endfor -%}
+    </div>
+
+  </article>
+{%- endblock -%}

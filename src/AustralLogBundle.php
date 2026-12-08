@@ -18,6 +18,9 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
 /**
  * Austral Log Bundle.
  *
+ * Its resources follow the structure recommended by Symfony, at the root of the package: config/, templates/ and
+ * translations/.
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 class AustralLogBundle extends Bundle
@@ -29,5 +32,14 @@ class AustralLogBundle extends Bundle
   {
     parent::build($container);
     $container->addCompilerPass(new LogConnectionPass());
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getPath(): string
+  {
+    // Modern structure: config/, templates/ and translations/ are at the root of the bundle
+    return \dirname(__DIR__);
   }
 }

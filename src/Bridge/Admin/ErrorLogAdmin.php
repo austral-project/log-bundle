@@ -121,6 +121,15 @@ final class ErrorLogAdmin extends Admin
     {
       $mapper->setRowUrl(static fn (object $error): string => $urls->object($module, self::ACTION_SHOW, $error));
     }
+    if ($module->isGranted(self::ACTION_SHOW))
+    {
+      $mapper->addRowAction(new Action(self::ACTION_SHOW, [
+        'label' => 'log.actions.show',
+        'picto' => 'austral-picto/eye',
+        'url' => static fn (object $error): string => $urls->object($module, self::ACTION_SHOW, $error),
+      ]), -10);
+    }
+
     // One button by status instead of the default action "status".
     $mapper->removeRowAction(self::ACTION_STATUS);
     if ($module->isGranted(self::ACTION_STATUS))
@@ -131,6 +140,7 @@ final class ErrorLogAdmin extends Admin
         $mapper->addRowAction(new Action("log_{$name}", [
           'label' => "log.actions.{$name}",
           'url' => static fn (object $error): string => $urls->object($module, self::ACTION_STATUS, $error, ['value' => $status->value]),
+          'picto' => $status->picto(),
           'attr' => ['data-method' => 'post'],
           'granted' => static fn (object|array|null $error = null): bool => $error instanceof ErrorLogInterface && $status !== $error->getStatus(),
         ]), $position++);
@@ -151,7 +161,7 @@ final class ErrorLogAdmin extends Admin
     $event->getMapper()->filter()
       ->add(new SearchFilter('search', ['label' => 'log.fields.search', 'properties' => ['message', 'exceptionClass', 'file', 'channel']]))
       ->add(new EnumFilter('status', ['label' => 'log.fields.status', 'enum' => ErrorStatus::class, 'label_prefix' => 'log.status.']))
-      ->add(new ChoiceFilter('level', ['label' => 'log.fields.level', 'choices' => $levels]))
+      ->add(new ChoiceFilter('level', ['label' => 'log.fields.level', 'choices' => $levels, 'translate_choices' => false]))
       ->add(new PeriodFilter('lastSeen', ['label' => 'log.fields.lastSeen']));
   }
 
@@ -178,6 +188,7 @@ final class ErrorLogAdmin extends Admin
             'label' => "log.actions.{$name}",
             'url' => $this->urls->object($module, self::ACTION_STATUS, $error),
             'value' => $status->value,
+            'picto' => $status->picto(),
           ];
         }
       }

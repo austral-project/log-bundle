@@ -95,7 +95,7 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
     $container->setParameter('austral_log.purge.after_days', $config['purge']['after_days']);
     $container->setParameter('austral_log.purge.statuses', $config['purge']['statuses']);
 
-    $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../Resources/config'));
+    $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('services.yaml');
     if (self::isBundleEnabled($container, 'AustralAdminBundle'))
     {

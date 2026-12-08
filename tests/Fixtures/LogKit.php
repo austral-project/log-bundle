@@ -155,7 +155,7 @@ final class LogKit
   public static function twig(): Environment
   {
     $loader = new FilesystemLoader();
-    $loader->addPath(__DIR__.'/../../src/Resources/views', 'AustralLog');
+    $loader->addPath(__DIR__.'/../../templates', 'AustralLog');
 
     return new Environment($loader, ['strict_variables' => true]);
   }
