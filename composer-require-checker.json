@@ -13,7 +13,6 @@
     "Austral\\FilterBundle\\Filter\\EnumFilter",
     "Austral\\FilterBundle\\Filter\\PeriodFilter",
     "Austral\\FilterBundle\\Filter\\SearchFilter",
-    "Austral\\ListBundle\\Action\\Action",
     "Austral\\ListBundle\\Column\\ChoicesColumn",
     "Austral\\ListBundle\\Column\\DateColumn",
     "Austral\\ListBundle\\Column\\ValueColumn",

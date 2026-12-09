@@ -30,4 +30,5 @@ First version of `austral/log-bundle`: the errors of the site, recorded in the d
 ### Changed
 
 - **BREAKING** Every PHP file is in strict mode (`declare(strict_types=1)`): a scalar of the wrong type given to a method of the bundle (an `int` for a `string`, a numeric string for an `int`…) throws a `TypeError` instead of being converted
+- `ErrorLogAdmin` uses `Austral\Contracts\Action\Action` (list-bundle: `Austral\ListBundle\Action\Action` moved to austral/contracts); needs the admin-bundle and list-bundle of this change
 
