@@ -27,3 +27,7 @@ First version of `austral/log-bundle`: the errors of the site, recorded in the d
 - Tests of the configuration, of the container, of the fingerprints, of the masking, of the factory, of the recorder, of the handler, of the statuses, of the purge, of the report and of the module of the admin (functional tests) on SQLite.
 - Page of an error in the admin (`@AustralLog/admin/error.html.twig`) with the components of design-bundle and the generic classes of the show pages of admin-bundle: `Austral:Headband` (class of the exception, status and level, link back and buttons of the statuses), the message and the last occurrences in cards (trace in `<details>`, context), the details of the error in the column on the right (`.austral-admin-aside`)
 - Structure recommended by Symfony: `config/`, `templates/` and `translations/` at the root of the package (`AustralLogBundle::getPath()`); the Twig namespace `@AustralLog` and the paths of the templates do not change
+### Changed
+
+- **BREAKING** Every PHP file is in strict mode (`declare(strict_types=1)`): a scalar of the wrong type given to a method of the bundle (an `int` for a `string`, a numeric string for an `int`…) throws a `TypeError` instead of being converted
+

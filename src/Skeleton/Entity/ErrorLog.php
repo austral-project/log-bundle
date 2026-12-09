@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace App\Entity\Austral\LogBundle;
 
 use Austral\LogBundle\Entity\ErrorLog as BaseErrorLog;
