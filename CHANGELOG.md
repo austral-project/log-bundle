@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Page of an error: the back button to the list is in the place of the picto of the headband (`backUrl` of `Austral:Headband`, design-bundle), no longer in its actions
+
 First version of `austral/log-bundle`: the errors of the site, recorded in the database and grouped.
 
 ### Added

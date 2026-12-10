@@ -48,11 +48,8 @@
 {%- block content -%}
   <article class="austral-log-error">
     {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
-    <twig:Austral:Headband title="{{ heading }}" subTitle="{{ ('log.status.' ~ error.status.value)|trans({}, 'austral') ~ ' · ' ~ level }}">
+    <twig:Austral:Headband title="{{ heading }}" subTitle="{{ ('log.status.' ~ error.status.value)|trans({}, 'austral') ~ ' · ' ~ level }}" backUrl="{{ list_url }}">
       <twig:block name="actions">
-        <twig:Austral:Button href="{{ list_url }}" entitled="{{ 'actions.back'|trans({}, 'austral') }}" theme="ghost" size="sm">
-          <twig:block name="picto"><twig:Austral:Picto name="austral-picto/arrow-left"/></twig:block>
-        </twig:Austral:Button>
         {#- A POST form by status (CSRF token), given by the Admin only when granted -#}
         {%- if statuses is not empty -%}
           <div class="austral-log-error-statuses">

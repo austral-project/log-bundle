@@ -83,6 +83,7 @@ final class ErrorModuleTest extends AdminWebTestCase
     self::assertSame(['progress', 'resolve', 'ignore', 'archive'], $crawler->filter('.austral-log-error-statuses button')->each(static fn ($button): string => (string) $button->attr('data-status')), 'Every status but the current one.');
     self::assertCount(4, $crawler->filter('.austral-log-error-statuses button .picto'), 'Every button of status has the picto of its status.');
     self::assertCount(1, $crawler->filter('.austral-log-error-aside .picto'), 'The current status has its picto.');
+    self::assertStringStartsWith(self::LIST, (string) $crawler->filter('header.headband a.headband-back')->attr('href'), 'Back button of the headband: the list.');
   }
 
   public function testTheStatusIsChangedWithTheStatusManager(): void
