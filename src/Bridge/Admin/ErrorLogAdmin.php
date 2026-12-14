@@ -177,7 +177,7 @@ final class ErrorLogAdmin extends Admin
    */
   public function show(PageAdminEvent $event): void
   {
-    $error = self::error($event);
+    $error = $this->error($event);
     $module = $event->getModule();
     $statuses = [];
     if ($module->isGranted(self::ACTION_STATUS))
@@ -227,7 +227,7 @@ final class ErrorLogAdmin extends Admin
     {
       throw new BadRequestHttpException('Unknown status of an error.');
     }
-    $error = self::error($event);
+    $error = $this->error($event);
     $this->statusManager->change($error, $status);
 
     if (self::ACTION_SHOW === $request->request->get('_back', $request->query->get('_back')))
@@ -272,7 +272,7 @@ final class ErrorLogAdmin extends Admin
    *
    * @return ErrorLogInterface
    */
-  private static function error(PageAdminEvent $event): ErrorLogInterface
+  private function error(PageAdminEvent $event): ErrorLogInterface
   {
     $error = $event->getObject();
     if (!$error instanceof ErrorLogInterface)

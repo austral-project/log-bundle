@@ -99,7 +99,7 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
 
     $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('services.yaml');
-    if (self::isBundleEnabled($container, 'AustralAdminBundle'))
+    if ($this->isBundleEnabled($container, 'AustralAdminBundle'))
     {
       $loader->load('bridge/admin.yaml');
     }
@@ -127,7 +127,7 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
    *
    * @return bool
    */
-  private static function isBundleEnabled(ContainerBuilder $container, string $name): bool
+  private function isBundleEnabled(ContainerBuilder $container, string $name): bool
   {
     $bundles = $container->hasParameter('kernel.bundles') ? $container->getParameter('kernel.bundles') : [];
 

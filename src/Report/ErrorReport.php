@@ -52,7 +52,7 @@ final readonly class ErrorReport
    */
   public function getNewCount(): int
   {
-    return \count(array_filter($this->errors, static fn (ErrorLogInterface $error): bool => !self::isRegression($error)));
+    return \count(array_filter($this->errors, fn (ErrorLogInterface $error): bool => !$this->isRegression($error)));
   }
 
   /**
@@ -85,10 +85,10 @@ final readonly class ErrorReport
    */
   public function getRows(): array
   {
-    return array_map(static fn (ErrorLogInterface $error): array => [
+    return array_map(fn (ErrorLogInterface $error): array => [
       'id' => $error->getId(),
-      'regression' => self::isRegression($error),
-      'level' => self::levelName($error->getLevel()),
+      'regression' => $this->isRegression($error),
+      'level' => $this->levelName($error->getLevel()),
       'class' => $error->getExceptionClass(),
       'message' => $error->getMessage(),
       'file' => $error->getFile(),
@@ -107,7 +107,7 @@ final readonly class ErrorReport
    *
    * @return bool
    */
-  private static function isRegression(ErrorLogInterface $error): bool
+  private function isRegression(ErrorLogInterface $error): bool
   {
     return null !== $error->getRegressedAt();
   }
@@ -119,7 +119,7 @@ final readonly class ErrorReport
    *
    * @return string
    */
-  private static function levelName(int $level): string
+  private function levelName(int $level): string
   {
     return Level::tryFrom($level)?->getName() ?? (string) $level;
   }
