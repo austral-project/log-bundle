@@ -31,7 +31,7 @@ final class ErrorModuleRightsTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', '/austral-admin/log/errors/'.$error->getId().'/show');
     self::assertResponseIsSuccessful();
-    self::assertSame(0, $crawler->filter('.austral-log-error-statuses')->count());
+    self::assertSame(0, $crawler->filter('button[data-status]')->count());
 
     $this->client->request('POST', '/austral-admin/log/errors/'.$error->getId().'/status', ['_token' => $this->csrfToken('/austral-admin/log/errors'), 'value' => 'resolved']);
     self::assertResponseStatusCodeSame(403);
