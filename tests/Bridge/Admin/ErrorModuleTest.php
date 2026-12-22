@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\LogBundle\Tests\Bridge\Admin;
 
+use Austral\LogBundle\Bridge\Admin\ErrorLogAdmin;
 use Austral\LogBundle\Enum\ErrorStatus;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorOccurrence;
 
@@ -61,6 +62,17 @@ final class ErrorModuleTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', self::LIST.'?filters[default][search]=OrderService');
     self::assertStringNotContainsString('Payment refused', $crawler->filter('tbody')->text(), 'Search in the file.');
+  }
+
+  public function testTheStatusesOfTheListHaveTheirColor(): void
+  {
+    self::assertSame([
+      'new' => ['label' => 'log.status.new', 'status' => 'error'],
+      'in_progress' => ['label' => 'log.status.in_progress', 'status' => 'warning'],
+      'resolved' => ['label' => 'log.status.resolved', 'status' => 'success'],
+      'ignored' => ['label' => 'log.status.ignored', 'status' => 'neutral'],
+      'archived' => ['label' => 'log.status.archived', 'status' => 'neutral'],
+    ], ErrorLogAdmin::statusChoices());
   }
 
   public function testThePageOfAnError(): void

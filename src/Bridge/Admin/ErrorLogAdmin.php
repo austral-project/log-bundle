@@ -238,16 +238,26 @@ final class ErrorLogAdmin extends Admin
 
   /**
    * statusChoices
-   * The statuses for the ChoicesColumn: value => translation key.
+   * The statuses for the ChoicesColumn: value => its translation key and its color (status of a choice of
+   * ChoicesColumn: new error, in progress warning, resolved success, ignored and archived neutral).
    *
-   * @return array<string, string>
+   * @return array<string, array{label: string, status: string}>
    */
   public static function statusChoices(): array
   {
     $choices = [];
     foreach (ErrorStatus::cases() as $status)
     {
-      $choices[$status->value] = "log.status.{$status->value}";
+      $choices[$status->value] = [
+        'label' => "log.status.{$status->value}",
+        'status' => match ($status)
+        {
+          ErrorStatus::New => 'error',
+          ErrorStatus::InProgress => 'warning',
+          ErrorStatus::Resolved => 'success',
+          ErrorStatus::Ignored, ErrorStatus::Archived => 'neutral',
+        },
+      ];
     }
 
     return $choices;
