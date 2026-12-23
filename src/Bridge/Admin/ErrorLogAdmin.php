@@ -111,9 +111,10 @@ final class ErrorLogAdmin extends Admin
         'label' => 'log.fields.level',
         'getter' => static fn (ErrorLogInterface $error): string => self::levelName($error->getLevel()),
       ]))
-      ->add(new ValueColumn('exceptionClass', ['label' => 'log.fields.exceptionClass']))
+      ->add(new ValueColumn('exceptionClass', ['label' => 'log.fields.exceptionClass', 'size' => 'col--wrap']))
       ->add(new ValueColumn('message', [
         'label' => 'log.fields.message',
+        'size' => 'col--wrap',
         'format' => static fn (mixed $message): string => mb_strimwidth(\is_string($message) ? $message : '', 0, 120, '…'),
       ]))
       ->add(new ValueColumn('occurrences', ['label' => 'log.fields.occurrences', 'align' => 'right']))

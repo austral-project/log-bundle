@@ -27,10 +27,10 @@ final class ErrorModuleTest extends AdminWebTestCase
   public function testTheModuleIsInTheAdmin(): void
   {
     $this->login('root');
-    $crawler = $this->client->request('GET', '/austral-admin/log');
+    $this->client->request('GET', '/austral-admin/log');
 
-    self::assertResponseIsSuccessful();
-    self::assertSame([self::LIST], $crawler->filter('main a[href^="/austral-admin/log/"]')->each(static fn ($link): string => (string) $link->attr('href')));
+    // The container log has one child only (errors): admin-bundle opens it
+    self::assertResponseRedirects(self::LIST);
   }
 
   public function testTheListOfTheErrors(): void

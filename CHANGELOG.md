@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- List of the errors: the columns of the class and of the message have the size `col--wrap` (design-bundle), their long values without spaces no longer widen the list; needs the design-bundle of this change
 - List of the errors: the statuses have a color (`ErrorLogAdmin::statusChoices()`, `status` of a choice of `ChoicesColumn` of list-bundle, rendered by `Austral:SelectStatus` of design-bundle): new `error`, in progress `warning`, resolved `success`, ignored and archived `neutral`; needs the list-bundle and design-bundle of this change
 - Page of an error: the back button to the list is in the place of the picto of the headband (`backUrl` of `Austral:Headband`, design-bundle), no longer in its actions
 
