@@ -142,7 +142,7 @@ The email has an HTML and a text version. Override them in `templates/bundles/Au
 
 The URL, the method and the route of the request, the id of the logged in user (when it is an Austral entity), the environment, the request headers, the context and the extra of the record, the PHP and Symfony versions, and the trace of the exception and of its previous exceptions.
 
-Sensitive values are masked (`***`): the keys whose name contains `password`, `secret`, `token`, `authorization`, `cookie`, `session`, `csrf`, `api_key`, `credential`... in the context, the extra, the headers and the query of the URL. The body of the request and the arguments of the calls in the trace are never recorded. The messages are recorded as they are: do not put secrets in the messages of your exceptions.
+Sensitive values are masked (`***`): the keys whose name contains `password`, `secret`, `token`, `authorization`, `cookie`, `session`, `csrf`, `api_key`, `credential`... in the context, the extra, the headers and the query of the URL. The parameters of the URLs found in these values (the `Referer` header, the URL of a redirection...) follow the same rule. The body of the request and the arguments of the calls in the trace are never recorded. The messages are recorded as they are: do not put secrets in the messages of your exceptions.
 
 ### Reliability
 

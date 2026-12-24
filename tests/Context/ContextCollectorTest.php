@@ -62,4 +62,19 @@ final class ContextCollectorTest extends TestCase
       Request::setTrustedHosts([]);
     }
   }
+
+  public function testTheSensitiveParametersOfTheUrlsInTheHeadersAreMasked(): void
+  {
+    $request = Request::create('https://austral.dev/page?next=/reset?token%3DSECRET');
+    $request->headers->set('Referer', 'https://austral.dev/reset?token=SECRET&page=2');
+    $request->headers->set('X-Original-URL', '/reset?page=2&user%5Btoken%5D=SECRET');
+    $requests = new RequestStack();
+    $requests->push($request);
+
+    $context = new ContextCollector(new Sanitizer(), $requests)->request();
+
+    self::assertSame(['https://austral.dev/reset?token=***&page=2'], $context['headers']['referer']);
+    self::assertSame(['/reset?page=2&user%5Btoken%5D=***'], $context['headers']['x-original-url']);
+    self::assertStringNotContainsString('SECRET', (string) json_encode($context));
+  }
 }

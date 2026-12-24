@@ -94,4 +94,94 @@ final class SanitizerTest extends TestCase
     self::assertSame('0123456789… [5 more characters]', $sanitizer->truncate('012345678901234'));
     self::assertSame('short', $sanitizer->truncate('short'));
   }
+
+  /**
+   * @return iterable<string, array{string, string}>
+   */
+  public static function urls(): iterable
+  {
+    yield 'query' => ['https://austral.dev/reset?token=SECRET&page=2', 'https://austral.dev/reset?token=***&page=2'];
+    yield 'last parameter' => ['https://austral.dev/reset?page=2&token=SECRET', 'https://austral.dev/reset?page=2&token=***'];
+    yield 'several parameters' => ['/login?token=SECRET&page=2&password=SECRET&lang=fr', '/login?token=***&page=2&password=***&lang=fr'];
+    yield 'nested name' => ['/login?user[token]=SECRET&user[id]=3', '/login?user[token]=***&user[id]=3'];
+    yield 'encoded nested name' => ['/login?user%5Btoken%5D=SECRET&user%5Bid%5D=3', '/login?user%5Btoken%5D=***&user%5Bid%5D=3'];
+    yield 'list' => ['/login?token[]=SECRET&token[]=SECRET', '/login?token[]=***&token[]=***'];
+    yield 'encoded letter' => ['/login?%74oken=SECRET', '/login?%74oken=***'];
+    yield 'value with an equals sign' => ['/login?token=SECRET=SECRET==&page=2', '/login?token=***&page=2'];
+    yield 'value with a question mark' => ['/login?token=a?b=SECRET&page=2', '/login?token=***&page=2'];
+    yield 'empty value' => ['/login?token=&page=2', '/login?token=***&page=2'];
+    yield 'fragment' => ['https://austral.dev/callback#access_token=SECRET&state=ok', 'https://austral.dev/callback#access_token=***&state=ok'];
+    yield 'query and fragment' => ['/login?token=SECRET#top', '/login?token=***#top'];
+    yield 'URL in a parameter' => ['/login?next=/reset?token=SECRET&page=2', '/login?next=/reset?token=***&page=2'];
+    yield 'encoded URL in a parameter' => ['/login?next=https%3A%2F%2Faustral.dev%2Freset%3Ftoken%3DSECRET&page=2', '/login?next=https%3A%2F%2Faustral.dev%2Freset%3Ftoken%3D***&page=2'];
+    yield 'URLs in a text' => ['From /a?token=SECRET to "/b?token=SECRET" failed', 'From /a?token=*** to "/b?token=***" failed'];
+  }
+
+  #[DataProvider('urls')]
+  public function testTheSensitiveParametersOfAUrlAreMasked(string $url, string $expected): void
+  {
+    self::assertSame(['url' => $expected], new Sanitizer()->sanitize(['url' => $url]));
+  }
+
+  public function testTheUrlsAreMaskedAtAnyDepth(): void
+  {
+    $sanitized = new Sanitizer()->sanitize([
+      'context' => ['link' => '/reset?token=SECRET'],
+      'extra' => ['url' => '/reset?token=SECRET&page=2', 'referrer' => null],
+      'urls' => ['/page', '/reset?token=SECRET'],
+    ]);
+
+    self::assertSame([
+      'context' => ['link' => '/reset?token=***'],
+      'extra' => ['url' => '/reset?token=***&page=2', 'referrer' => null],
+      'urls' => ['/page', '/reset?token=***'],
+    ], $sanitized);
+  }
+
+  /**
+   * @return iterable<string, array{string}>
+   */
+  public static function unchanged(): iterable
+  {
+    yield 'URL without parameter' => ['https://austral.dev/token/reset'];
+    yield 'URL without sensitive parameter' => ['https://austral.dev/page?id=3&user%5Bname%5D=J%C3%A9r%C3%B4me+D&empty=&flag#top'];
+    yield 'sensitive word as a value' => ['/search?q=token&sort=password'];
+    yield 'text' => ['Is the token valid? Yes & no: a = b, #3 = "déjà vu"'];
+    yield 'empty' => [''];
+  }
+
+  #[DataProvider('unchanged')]
+  public function testTheOtherStringsAreNotChanged(string $value): void
+  {
+    self::assertSame([$value], new Sanitizer()->sanitize([$value]));
+  }
+
+  public function testASecretIsMaskedBeforeTheStringIsCut(): void
+  {
+    $sanitizer = new Sanitizer(maxString: 20);
+
+    self::assertSame(['/reset?token=***'], $sanitizer->sanitize(['/reset?token=SECRET-SECRET-SECRET']));
+    self::assertSame(
+      ['/reset?token=***&pag… [13 more characters]'],
+      $sanitizer->sanitize(['/reset?token=SECRET-SECRET-SECRET&page=2&lang=fr&a']),
+    );
+  }
+
+  public function testTheParametersOfAnInvalidUtf8UrlAreMasked(): void
+  {
+    $sanitized = new Sanitizer()->sanitize([
+      'before' => "/\xff?token=SECRET&page=2",
+      'name' => "/?\xfftoken=SECRET&page=2",
+      'encoded name' => '/?%FFtoken=SECRET&page=2',
+      'value' => "/?token=\xffSECRET\xfe&page=2",
+    ]);
+
+    self::assertSame([
+      'before' => '/??token=***&page=2',
+      'name' => '/??token=***&page=2',
+      'encoded name' => '/?%FFtoken=***&page=2',
+      'value' => '/?token=***&page=2',
+    ], $sanitized);
+    self::assertJson(json_encode($sanitized, \JSON_THROW_ON_ERROR));
+  }
 }

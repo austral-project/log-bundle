@@ -18,6 +18,7 @@ namespace Austral\LogBundle\Context;
  *
  * Turns any value into a value that can be saved in JSON, without the sensitive data: the value of a key whose
  * name looks sensitive (password, token, cookie, authorization...) is replaced by "***", whatever its depth.
+ * The parameters of the URLs found in the strings (Referer header, URL of the extra...) follow the same rule.
  * Objects are replaced by their class, long strings are cut, the depth and the number of items are limited.
  *
  * The messages themselves are not sanitized: a message that contains a secret keeps it.
@@ -29,6 +30,12 @@ final class Sanitizer
   public const string MASK = '***';
 
   private const string SENSITIVE_KEY = '/pass|pwd|secret|token|authori[sz]ation|bearer|cookie|session|csrf|api[-_]?key|credential|private[-_]?key|php[-_]auth|signature|iban|card[-_]?number|cvv|cvc/i';
+
+  private const string URL_PARAMETER = '/(?:[?&#]|%3F|%26|%23)([^\s?&#="<>%]*+(?:%(?!3F|26|23|3D)[^\s?&#="<>%]*+)*+)(=|%3D)/i';
+
+  private const string URL_PARAMETER_VALUE = '/\G[^\s&#"<>]*+/';
+
+  private const string ENCODED_URL_PARAMETER_VALUE = '/\G[^\s&#"<>%]*+(?:%(?!26|23)[^\s&#"<>%]*+)*+/i';
 
   private const int MAX_DEPTH = 6;
 
@@ -110,7 +117,7 @@ final class Sanitizer
     {
       null === $value, \is_bool($value), \is_int($value) => $value,
       \is_float($value) => is_finite($value) ? $value : (string) $value,
-      \is_string($value) => $this->truncate($value),
+      \is_string($value) => $this->truncate($this->maskUrlParameters($value)),
       \is_array($value) => $this->array($value, $depth),
       $value instanceof \UnitEnum => $value::class.'::'.$value->name,
       $value instanceof \DateTimeInterface => $value->format(\DATE_ATOM),
@@ -118,6 +125,37 @@ final class Sanitizer
       \is_object($value) => 'object('.$value::class.')',
       default => get_debug_type($value),
     };
+  }
+
+  /**
+   * maskUrlParameters
+   * The string with the value of the sensitive parameters of its URLs masked, in the query and in the fragment. The
+   * string is read byte by byte: it can be invalid UTF-8.
+   * A URL encoded in a parameter (?next=https%3A%2F%2F...) is read too, but not one that is encoded several times.
+   *
+   * @param string $value
+   *
+   * @return string
+   */
+  private function maskUrlParameters(string $value): string
+  {
+    $masked = '';
+    $position = 0;
+    while (1 === preg_match(self::URL_PARAMETER, $value, $matches, \PREG_OFFSET_CAPTURE, $position))
+    {
+      $start = $matches[0][1] + \strlen($matches[0][0]);
+      $masked .= substr($value, $position, $start - $position);
+      $position = $start;
+      if ($this->isSensitiveKey(rawurldecode($matches[1][0])))
+      {
+        $pattern = '=' === $matches[2][0] ? self::URL_PARAMETER_VALUE : self::ENCODED_URL_PARAMETER_VALUE;
+        preg_match($pattern, $value, $parameterValue, 0, $start);
+        $masked .= self::MASK;
+        $position += \strlen($parameterValue[0] ?? '');
+      }
+    }
+
+    return $masked.substr($value, $position);
   }
 
   /**
