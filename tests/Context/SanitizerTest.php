@@ -25,11 +25,11 @@ final class SanitizerTest extends TestCase
    */
   public static function keys(): iterable
   {
-    foreach (['password', 'plainPassword', '_password', 'pwd', 'client_secret', 'token', '_csrf_token', 'authorization', 'cookie', 'PHPSESSID_session', 'x-api-key', 'apiKey', 'credentials', 'private_key', 'php-auth-pw', 'signature', 'iban', 'card_number', 'cvv'] as $key)
+    foreach (['password', 'plainPassword', '_password', 'pwd', 'client_secret', 'token', '_csrf_token', 'authorization', 'cookie', 'PHPSESSID_session', 'x-api-key', 'apiKey', 'credentials', 'private_key', 'php-auth-pw', 'signature', 'hash', 'routeHash', 'iban', 'card_number', 'cvv'] as $key)
     {
       yield $key => [$key, true];
     }
-    foreach (['id', 'email', 'author', 'route', 'page', 'command', 'cardinality', 'level'] as $key)
+    foreach (['id', 'email', 'author', 'route', 'page', 'command', 'cardinality', 'level', 'hashtag'] as $key)
     {
       yield $key => [$key, false];
     }
@@ -164,6 +164,17 @@ final class SanitizerTest extends TestCase
     self::assertSame(
       ['/reset?token=***&pag… [13 more characters]'],
       $sanitizer->sanitize(['/reset?token=SECRET-SECRET-SECRET&page=2&lang=fr&a']),
+    );
+  }
+
+  public function testTheGivenTextsAreMaskedAtAnyDepthBeforeTheStringIsCut(): void
+  {
+    $sanitizer = new Sanitizer(maxString: 20);
+    $masks = ['/reset/SECRET-SECRET' => '/reset/***'];
+
+    self::assertSame(
+      ['url' => '/reset/***?page=2', 'extra' => ['urls' => ['/reset/***', '/reset/other']], 'cut' => '/reset/***?page=2&la… [5 more characters]'],
+      $sanitizer->sanitize(['url' => '/reset/SECRET-SECRET?page=2', 'extra' => ['urls' => ['/reset/SECRET-SECRET', '/reset/other']], 'cut' => '/reset/SECRET-SECRET?page=2&lang=fr'], $masks),
     );
   }
 

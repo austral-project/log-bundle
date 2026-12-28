@@ -29,7 +29,7 @@ final class Sanitizer
 {
   public const string MASK = '***';
 
-  private const string SENSITIVE_KEY = '/pass|pwd|secret|token|authori[sz]ation|bearer|cookie|session|csrf|api[-_]?key|credential|private[-_]?key|php[-_]auth|signature|iban|card[-_]?number|cvv|cvc/i';
+  private const string SENSITIVE_KEY = '/pass|pwd|secret|token|authori[sz]ation|bearer|cookie|session|csrf|hash(?!tag)|api[-_]?key|credential|private[-_]?key|php[-_]auth|signature|iban|card[-_]?number|cvv|cvc/i';
 
   private const string URL_PARAMETER = '/(?:[?&#]|%3F|%26|%23)([^\s?&#="<>%]*+(?:%(?!3F|26|23|3D)[^\s?&#="<>%]*+)*+)(=|%3D)/i';
 
@@ -73,12 +73,13 @@ final class Sanitizer
    * sanitize
    *
    * @param array<array-key, mixed> $values
+   * @param array<string, string>   $masks  Texts replaced in the strings, before they are cut: text => masked text
    *
    * @return array<array-key, mixed>
    */
-  public function sanitize(array $values): array
+  public function sanitize(array $values, array $masks = []): array
   {
-    $sanitized = $this->value($values, 0);
+    $sanitized = $this->value($values, 0, $masks);
 
     return \is_array($sanitized) ? $sanitized : [];
   }
@@ -106,19 +107,20 @@ final class Sanitizer
   /**
    * value
    *
-   * @param mixed $value
-   * @param int   $depth
+   * @param mixed                 $value
+   * @param int                   $depth
+   * @param array<string, string> $masks
    *
    * @return mixed
    */
-  private function value(mixed $value, int $depth): mixed
+  private function value(mixed $value, int $depth, array $masks): mixed
   {
     return match (true)
     {
       null === $value, \is_bool($value), \is_int($value) => $value,
       \is_float($value) => is_finite($value) ? $value : (string) $value,
-      \is_string($value) => $this->truncate($this->maskUrlParameters($value)),
-      \is_array($value) => $this->array($value, $depth),
+      \is_string($value) => $this->truncate($this->maskUrlParameters(strtr($value, $masks))),
+      \is_array($value) => $this->array($value, $depth, $masks),
       $value instanceof \UnitEnum => $value::class.'::'.$value->name,
       $value instanceof \DateTimeInterface => $value->format(\DATE_ATOM),
       $value instanceof \Throwable => $value::class,
@@ -163,10 +165,11 @@ final class Sanitizer
    *
    * @param array<array-key, mixed> $values
    * @param int                     $depth
+   * @param array<string, string>   $masks
    *
    * @return array<array-key, mixed>|string
    */
-  private function array(array $values, int $depth): array|string
+  private function array(array $values, int $depth, array $masks): array|string
   {
     if ($depth >= $this->maxDepth)
     {
@@ -181,7 +184,7 @@ final class Sanitizer
         $sanitized['…'] = (\count($values) - $this->maxItems).' more items';
         break;
       }
-      $sanitized[$key] = \is_string($key) && $this->isSensitiveKey($key) ? self::MASK : $this->value($value, $depth + 1);
+      $sanitized[$key] = \is_string($key) && $this->isSensitiveKey($key) ? self::MASK : $this->value($value, $depth + 1, $masks);
     }
 
     return $sanitized;

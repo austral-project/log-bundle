@@ -63,8 +63,47 @@ final class ContextCollector
       'url' => $this->url($request),
       'method' => $this->sanitizer->truncate($request->getMethod()),
       'route' => \is_string($route) ? $route : null,
-      'headers' => $this->sanitizer->sanitize($request->headers->all()),
+      'headers' => $this->sanitizer->sanitize($request->headers->all(), $this->masks()),
     ];
+  }
+
+  /**
+   * masks
+   * The path of the request with its sensitive route parameters masked (/password/reset/{token}), to mask it too where
+   * it is repeated (Referer header, URL of the extra...). Empty without sensitive route parameter. The main request is
+   * read too: a sub-request (forward, error page) has its path, but not its route parameters.
+   *
+   * @return array<string, string> Path => masked path
+   */
+  public function masks(): array
+  {
+    $requests = array_filter([$this->requestStack?->getMainRequest(), $this->requestStack?->getCurrentRequest()]);
+    $secrets = [];
+    foreach ($requests as $request)
+    {
+      $parameters = $request->attributes->get('_route_params');
+      foreach (\is_array($parameters) ? $parameters : [] as $name => $value)
+      {
+        if (\is_string($value) && '' !== $value && $this->sanitizer->isSensitiveKey((string) $name))
+        {
+          $secrets[$value] = Sanitizer::MASK;
+        }
+      }
+    }
+
+    $masks = [];
+    foreach ($requests as $request)
+    {
+      // the router reads the route parameters in the decoded path
+      $path = rawurldecode($request->getPathInfo());
+      $masked = strtr($path, $secrets);
+      if ($masked !== $path)
+      {
+        $masks[$request->getPathInfo()] = str_replace(['%2F', '%2A'], ['/', '*'], rawurlencode($masked));
+      }
+    }
+
+    return $masks;
   }
 
   /**
@@ -82,7 +121,8 @@ final class ContextCollector
 
   /**
    * url
-   * The URL with the sensitive parameters of the query masked. An untrusted host (trusted_hosts) is not read.
+   * The URL with the sensitive parameters of the route and of the query masked. An untrusted host (trusted_hosts) is
+   * not read.
    *
    * @param Request $request
    *
@@ -98,7 +138,7 @@ final class ContextCollector
     {
       $url = '';
     }
-    $url .= $request->getBaseUrl().$request->getPathInfo();
+    $url .= $request->getBaseUrl().strtr($request->getPathInfo(), $this->masks());
     $query = $this->sanitizer->sanitize($request->query->all());
     if ([] !== $query)
     {

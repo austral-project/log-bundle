@@ -104,6 +104,25 @@ final class ErrorRecordFactoryTest extends TestCase
     self::assertStringNotContainsString('secret', json_encode($record->context, \JSON_THROW_ON_ERROR), 'The body is never collected.');
   }
 
+  public function testASensitiveRouteParameterIsMaskedEverywhereItsPathIsRepeated(): void
+  {
+    $kit = new LogKit();
+    $request = Request::create('https://austral.dev/password/reset/SECRET');
+    $request->attributes->set('_route', 'password_reset');
+    $request->attributes->set('_route_params', ['token' => 'SECRET']);
+    $kit->requestStack->push($request);
+
+    $record = $kit->factory->create($this->logRecord('Failed', [
+      'request_uri' => 'https://austral.dev/password/reset/SECRET',
+      'route_parameters' => ['token' => 'SECRET'],
+    ], extra: ['url' => '/password/reset/SECRET']));
+
+    self::assertSame('https://austral.dev/password/reset/***', $record->url);
+    self::assertSame(['request_uri' => 'https://austral.dev/password/reset/***', 'route_parameters' => ['token' => Sanitizer::MASK]], $record->context['context']);
+    self::assertSame(['url' => '/password/reset/***'], $record->context['extra']);
+    self::assertStringNotContainsString('SECRET', json_encode($record->context, \JSON_THROW_ON_ERROR));
+  }
+
   public function testInTheConsoleThereIsNoRequest(): void
   {
     $kit = new LogKit();

@@ -84,9 +84,10 @@ final class ErrorRecordFactory
     }
 
     $request = $this->collector->request();
+    $masks = $this->collector->masks();
     $occurrenceContext = [
-      'context' => $this->sanitizer->sanitize($context),
-      'extra' => $this->sanitizer->sanitize($record->extra),
+      'context' => $this->sanitizer->sanitize($context, $masks),
+      'extra' => $this->sanitizer->sanitize($record->extra, $masks),
       'headers' => $request['headers'],
       'versions' => ['php' => \PHP_VERSION, 'symfony' => Kernel::VERSION],
     ];
