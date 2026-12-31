@@ -7,6 +7,9 @@ pages:
     logErrors:
       singular:                                 Erreur
       plural:                                   Erreurs
+    logAntispam:
+      singular:                                 Rejet anti-spam
+      plural:                                   Rejets anti-spam
 
 log:
   actions:
@@ -38,11 +41,26 @@ log:
     url:                                        URL
     route:                                      Route
     userId:                                     Utilisateur
+    form:                                       Formulaire
+    layer:                                      Couche
+    ip:                                         IP
+    count:                                      Rejets
+  antispam:
+    layers:
+      honeypot:                                 Champ piège
+      token:                                    Jeton du formulaire
+      delay:                                    Envoi trop rapide
+      rate_limit:                               Trop d'envois
+      content:                                  Contenu interdit
+      challenge:                                Preuve de travail
   occurrences:
     title:                                      '{0} Aucune occurrence conservée|{1} La dernière occurrence|]1,Inf[ Les %count% dernières occurrences'
     none:                                       Aucune occurrence conservée.
     context:                                    Contexte
   configuration:
+    antispam_table:
+      entitled:                                 Table des rejets anti-spam
+      description:                              'La table austral_log_antispam_rejection ne peut pas être lue : créez-la avec les migrations.'
     enabled:
       entitled:                                 Enregistrement des erreurs
       description:                              Les erreurs du site sont enregistrées (« austral_log.enabled »).

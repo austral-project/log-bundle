@@ -22,6 +22,7 @@ use Austral\FormBundle\AustralFormBundle;
 use Austral\HttpBundle\AustralHttpBundle;
 use Austral\ListBundle\AustralListBundle;
 use Austral\LogBundle\AustralLogBundle;
+use Austral\LogBundle\Tests\Fixtures\Entity\AntispamRejection;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorLog;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorOccurrence;
 use Austral\LogBundle\Tests\Fixtures\Security\Group;
@@ -50,7 +51,7 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
 
 /**
  * Application of the functional tests of the bridge with admin-bundle: the admin on SQLite, with security-bundle
- * for the users and the module of the errors.
+ * for the users, the module of the errors and the module of the antispam rejections of form-bundle.
  */
 final class AdminKernel extends Kernel
 {
@@ -136,8 +137,6 @@ final class AdminKernel extends Kernel
         'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
         'csrf_protection' => true,
         'form' => true,
-        // symfony/http-client is only a dev dependency here: enabled by hand for the RecaptchaValidator of form-bundle
-        'http_client' => true,
         'validation' => ['email_validation_mode' => 'html5'],
         'translator' => ['default_path' => '%kernel.project_dir%/translations', 'fallbacks' => ['en']],
         'default_locale' => 'en',
@@ -157,7 +156,7 @@ final class AdminKernel extends Kernel
         ],
       ]);
       $container->loadFromExtension('austral_log', [
-        'entities' => ['error' => ErrorLog::class, 'occurrence' => ErrorOccurrence::class],
+        'entities' => ['error' => ErrorLog::class, 'occurrence' => ErrorOccurrence::class, 'antispam_rejection' => AntispamRejection::class],
       ]);
       $container->loadFromExtension('austral_security', [
         'entities' => ['user' => User::class, 'role' => Role::class, 'group' => Group::class],

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\LogBundle\Tests\DependencyInjection;
 
+use Austral\FormBundle\Antispam\AntispamLayer;
 use Austral\LogBundle\DependencyInjection\Configuration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +34,12 @@ final class ConfigurationTest extends TestCase
         'after_days' => 90,
         'statuses' => ['resolved', 'archived'],
       ],
+      'antispam' => [
+        'enabled' => true,
+        'retention_days' => 30,
+        'layers' => [],
+        'excluded_forms' => [],
+      ],
       'report' => [
         'enabled' => false,
         'frequency' => 'daily',
@@ -44,6 +51,7 @@ final class ConfigurationTest extends TestCase
       'entities' => [
         'error' => 'App\Entity\Austral\LogBundle\ErrorLog',
         'occurrence' => 'App\Entity\Austral\LogBundle\ErrorOccurrence',
+        'antispam_rejection' => 'App\Entity\Austral\LogBundle\AntispamRejection',
       ],
     ], $this->process([]));
   }
@@ -114,6 +122,42 @@ final class ConfigurationTest extends TestCase
   {
     $this->expectException(InvalidConfigurationException::class);
     $this->process(['purge' => $purge]);
+  }
+
+  public function testTheAntispam(): void
+  {
+    self::assertSame(
+      ['enabled' => false, 'retention_days' => 0, 'layers' => ['honeypot', 'rate_limit'], 'excluded_forms' => ['search']],
+      $this->process(['antispam' => ['enabled' => false, 'retention_days' => 0, 'layers' => ['honeypot', 'rate_limit', 'honeypot'], 'excluded_forms' => ['search']]])['antispam'],
+    );
+  }
+
+  /**
+   * form-bundle is optional: the configuration does not read its enum.
+   */
+  public function testTheLayersAreThoseOfFormBundle(): void
+  {
+    self::assertSame(array_column(AntispamLayer::cases(), 'value'), Configuration::ANTISPAM_LAYERS);
+  }
+
+  /**
+   * @return iterable<string, array{array<string, mixed>}>
+   */
+  public static function invalidAntispams(): iterable
+  {
+    yield 'unknown layer' => [['layers' => ['captcha']]];
+    yield 'negative days' => [['retention_days' => -1]];
+    yield 'form without name' => [['excluded_forms' => ['']]];
+  }
+
+  /**
+   * @param array<string, mixed> $antispam
+   */
+  #[DataProvider('invalidAntispams')]
+  public function testAnInvalidAntispamIsRefused(array $antispam): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->process(['antispam' => $antispam]);
   }
 
   public function testTheReport(): void

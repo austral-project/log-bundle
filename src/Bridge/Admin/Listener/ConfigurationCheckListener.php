@@ -15,6 +15,7 @@ namespace Austral\LogBundle\Bridge\Admin\Listener;
 
 use Austral\AdminBundle\Configuration\ConfigurationCheck;
 use Austral\AdminBundle\Event\ConfigurationCheckEvent;
+use Austral\LogBundle\EntityManager\AntispamRejectionEntityManager;
 use Austral\LogBundle\EntityManager\ErrorLogEntityManager;
 use Austral\LogBundle\Enum\ErrorStatus;
 
@@ -22,7 +23,7 @@ use Austral\LogBundle\Enum\ErrorStatus;
  * Austral Configuration Check Listener (austral.admin.configuration_check).
  *
  * The checks of log-bundle on the configuration page of the admin: the errors are recorded, their tables can be
- * read, and the number of new errors.
+ * read, and the number of new errors; the table of the antispam rejections, when it cannot be read.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -33,12 +34,14 @@ final class ConfigurationCheckListener
   /**
    * ConfigurationCheckListener constructor
    *
-   * @param ErrorLogEntityManager $errors
-   * @param bool                  $recordingEnabled austral_log.enabled
+   * @param ErrorLogEntityManager               $errors
+   * @param bool                                $recordingEnabled austral_log.enabled
+   * @param AntispamRejectionEntityManager|null $rejections       null without the journal of the antispam rejections
    */
   public function __construct(
     private readonly ErrorLogEntityManager $errors,
     private readonly bool $recordingEnabled,
+    private readonly ?AntispamRejectionEntityManager $rejections = null,
   ) {
   }
 
@@ -52,6 +55,14 @@ final class ConfigurationCheckListener
   public function __invoke(ConfigurationCheckEvent $event): void
   {
     $event->add(ConfigurationCheck::check(self::CATEGORY, 'log_enabled', $this->recordingEnabled, 'log.configuration.enabled.entitled', 'log.configuration.enabled.description'));
+    try
+    {
+      $this->rejections?->getRepository()?->count();
+    }
+    catch (\Throwable)
+    {
+      $event->add(new ConfigurationCheck(self::CATEGORY, 'log_antispam_table', ConfigurationCheck::STATUS_ERROR, 'log.configuration.antispam_table.entitled', 'log.configuration.antispam_table.description'));
+    }
     try
     {
       $new = $this->errors->getRepository()?->count(['status' => ErrorStatus::New]);

@@ -40,6 +40,8 @@ php bin/console doctrine:migrations:migrate
 
 Nothing else: the bundle adds its handler to Monolog itself.
 
+With [austral/form-bundle](https://github.com/austral-project/form-bundle), create the entity `AntispamRejection` too (`src/Skeleton/Entity/AntispamRejection.php`, table `austral_log_antispam_rejection`) to record the [antispam rejections](#antispam-rejections). Without this entity, they are not recorded.
+
 ## Configuration
 
 All the keys are optional:
@@ -55,6 +57,11 @@ austral_log:
   purge:
     after_days: 90             # austral:log:purge deletes the errors resolved or archived for 90 days; 0: never
     statuses: [ resolved, archived ]
+  antispam:                    # submissions refused by the antispam protection of form-bundle
+    enabled: true
+    retention_days: 30         # austral:log:purge deletes the older lines; 0: never
+    layers: []                 # layers recorded, all of them when empty: honeypot, token, delay, rate_limit, content, challenge
+    excluded_forms: []         # names of the forms not recorded, e.g. [ search ]
   report:
     enabled: false             # austral:log:report: email of the new errors (symfony/mailer, twig/twig)
     frequency: daily           # hourly, daily or weekly
@@ -65,10 +72,13 @@ austral_log:
   entities:
     error: App\Entity\Austral\LogBundle\ErrorLog
     occurrence: App\Entity\Austral\LogBundle\ErrorOccurrence
+    antispam_rejection: App\Entity\Austral\LogBundle\AntispamRejection
 
 when@test:
   austral_log:
     enabled: false
+    antispam:
+      enabled: false
 ```
 
 ## Usage
@@ -110,6 +120,25 @@ php bin/console austral:log:purge --days=30 --status=archived
 ```
 
 Deletes the errors resolved or archived for more than `purge.after_days` days (since the change of their status), with their occurrences, then dispatches `austral.log.purged` (`ErrorsPurgedEvent`). The new, in progress and ignored errors are never purged: an ignored error must stay ignored, and would come back as new after a purge. `after_days: 0` disables the purge without `--days`.
+
+The command also deletes the [antispam rejections](#antispam-rejections) older than `antispam.retention_days` days, whatever `purge.after_days` and the options `--days` and `--status`, which are for the errors only. `--dry-run` counts them too.
+
+### Antispam rejections
+
+The submissions refused by the antispam protection of the forms ([austral/form-bundle](https://github.com/austral-project/form-bundle)) are recorded in a table of their own, apart from the errors: one line by form, layer, masked IP and day, with the number of submissions refused and the dates of the first and the last one. Nothing of what was sent is recorded, nor the full IP: form-bundle masks it before.
+
+They are recorded when form-bundle is enabled, `austral_log.antispam.enabled` is true and the entity `AntispamRejection` exists. `layers` and `excluded_forms` leave out what you do not want to follow:
+
+```yaml
+austral_log:
+  antispam:
+    layers: [ rate_limit, content, challenge ]
+    excluded_forms: [ search ]
+```
+
+The name of a form is `$form->getName()`, or the block prefix of its type when it has no name. When a line cannot be saved (missing table, database down...), the reason is logged at the level `error` and the form answers as usual.
+
+`enabled: false` also removes the module of the admin and the purge: the lines already recorded stay in the table, delete them before.
 
 ### Email report
 
@@ -162,6 +191,8 @@ With [austral/admin-bundle](https://github.com/austral-project/admin-bundle), th
 - delete an error (with its occurrences) or all the errors;
 - the checks of the configuration page: recording enabled, tables readable, number of new errors.
 
+With form-bundle, the module **Log › Antispam** (`log/antispam`) lists the [antispam rejections](#antispam-rejections), the last one first: last date, form, layer, masked IP, number of rejections; filters on the layer and the last date, search in the form and the IP; delete one line or all of them; export CSV and JSON. The configuration page tells when its table cannot be read.
+
 The errors are written by the bundle only: no creation and no form.
 
 | Action | Role |
@@ -171,8 +202,11 @@ The errors are written by the bundle only: no creation and no form.
 | change the status | `ROLE_LOG_ERRORS_STATUS` |
 | delete, delete all | `ROLE_LOG_ERRORS_DELETE`, `ROLE_LOG_ERRORS_TRUNCATE` |
 | export | `ROLE_LOG_ERRORS_DOWNLOAD` |
+| list of the antispam rejections | `ROLE_LOG_ANTISPAM` (and `ROLE_LOG` for the container) |
+| delete, delete all the antispam rejections | `ROLE_LOG_ANTISPAM_DELETE`, `ROLE_LOG_ANTISPAM_TRUNCATE` |
+| export the antispam rejections | `ROLE_LOG_ANTISPAM_DOWNLOAD` |
 
-`php bin/console austral:admin:roles` creates these roles. The page of an error is the template `@AustralLog/admin/error.html.twig`, to override in `templates/bundles/AustralLogBundle/admin/error.html.twig`. The module is changed or disabled in the configuration of admin-bundle:
+`php bin/console austral:admin:roles` creates these roles. The page of an error is the template `@AustralLog/admin/error.html.twig`, to override in `templates/bundles/AustralLogBundle/admin/error.html.twig`. The modules are changed or disabled in the configuration of admin-bundle:
 
 ```yaml
 austral_admin:
@@ -180,6 +214,7 @@ austral_admin:
     log:
       children:
         errors: { enabled: false }
+        antispam: { enabled: false }
 ```
 
 ## Documentation

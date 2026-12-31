@@ -26,14 +26,20 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  *   connection:         Doctrine connection of the tables; the errors are written by a second connection
  *   occurrences_limit:  occurrences kept by error (the last ones)
  *   purge:              austral:log:purge deletes the resolved and archived errors after X days
+ *   antispam:           journal of the submissions refused by the antispam protection of form-bundle
  *   report:             austral:log:report sends the new errors and the regressions by email (symfony/mailer, twig)
- *   entities:           classes of the application (error, occurrence)
+ *   entities:           classes of the application (error, occurrence, antispam_rejection)
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 class Configuration implements ConfigurationInterface
 {
   public const array LEVELS = ['error', 'critical', 'alert', 'emergency'];
+
+  /**
+   * The values of AntispamLayer of form-bundle, which is optional.
+   */
+  public const array ANTISPAM_LAYERS = ['honeypot', 'token', 'delay', 'rate_limit', 'content', 'challenge'];
 
   /**
    * {@inheritDoc}
@@ -70,6 +76,25 @@ class Configuration implements ConfigurationInterface
             ->end()
           ->end()
         ->end()
+        ->arrayNode('antispam')
+          ->info('Submissions refused by the antispam protection of form-bundle, one line by form, layer, masked IP and day')
+          ->addDefaultsIfNotSet()
+          ->children()
+            ->booleanNode('enabled')->defaultTrue()->end()
+            ->integerNode('retention_days')->min(0)->defaultValue(30)->info('Days before austral:log:purge deletes a line; 0: no purge')->end()
+            ->arrayNode('layers')
+              ->info('Layers recorded; empty: all of them')
+              ->enumPrototype()->values(self::ANTISPAM_LAYERS)->end()
+              ->validate()
+                ->always(static fn (array $layers): array => array_values(array_unique($layers)))
+              ->end()
+            ->end()
+            ->arrayNode('excluded_forms')
+              ->info('Names of the forms not recorded')
+              ->scalarPrototype()->cannotBeEmpty()->end()
+            ->end()
+          ->end()
+        ->end()
         ->arrayNode('report')
           ->addDefaultsIfNotSet()
           ->children()
@@ -93,6 +118,7 @@ class Configuration implements ConfigurationInterface
           ->children()
             ->scalarNode('error')->cannotBeEmpty()->defaultValue('App\Entity\Austral\LogBundle\ErrorLog')->end()
             ->scalarNode('occurrence')->cannotBeEmpty()->defaultValue('App\Entity\Austral\LogBundle\ErrorOccurrence')->end()
+            ->scalarNode('antispam_rejection')->cannotBeEmpty()->defaultValue('App\Entity\Austral\LogBundle\AntispamRejection')->end()
           ->end()
         ->end()
       ->end();

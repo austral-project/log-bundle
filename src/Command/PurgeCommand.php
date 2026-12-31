@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\LogBundle\Command;
 
 use Austral\LogBundle\Enum\ErrorStatus;
+use Austral\LogBundle\Purge\AntispamRejectionPurger;
 use Austral\LogBundle\Purge\ErrorPurger;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,7 +26,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Austral Purge Command: austral:log:purge.
  *
  * Deletes the resolved and archived errors whose status was changed more than "austral_log.purge.after_days"
- * days ago. To run every day (cron or Symfony Scheduler):
+ * days ago, and the antispam rejections of more than "austral_log.antispam.retention_days" days ago: the options --days
+ * and --status are for the errors only. To run every day (cron or Symfony Scheduler):
  *
  *   php bin/console austral:log:purge
  *   php bin/console austral:log:purge --days=30 --status=archived --dry-run
@@ -37,14 +39,18 @@ class PurgeCommand extends Command
   /**
    * PurgeCommand constructor
    *
-   * @param ErrorPurger  $purger
-   * @param int          $afterDays 0: no purge without --days
-   * @param list<string> $statuses
+   * @param ErrorPurger                  $purger
+   * @param int                          $afterDays       0: no purge without --days
+   * @param list<string>                 $statuses
+   * @param AntispamRejectionPurger|null $rejectionPurger null without the journal of the antispam rejections
+   * @param int                          $rejectionDays   0: no purge of the antispam rejections
    */
   public function __construct(
     private readonly ErrorPurger $purger,
     private readonly int $afterDays,
     private readonly array $statuses,
+    private readonly ?AntispamRejectionPurger $rejectionPurger = null,
+    private readonly int $rejectionDays = 0,
   ) {
     parent::__construct();
   }
@@ -55,10 +61,10 @@ class PurgeCommand extends Command
   protected function configure(): void
   {
     $this
-      ->setDescription('Deletes the resolved and archived errors, with their occurrences')
-      ->addOption('days', null, InputOption::VALUE_REQUIRED, 'Days since the change of the status (default: austral_log.purge.after_days)')
-      ->addOption('status', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Statuses purged: resolved, archived (default: austral_log.purge.statuses)')
-      ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Counts the errors to delete, deletes nothing');
+      ->setDescription('Deletes the resolved and archived errors, with their occurrences, and the old antispam rejections')
+      ->addOption('days', null, InputOption::VALUE_REQUIRED, 'Errors: days since the change of the status (default: austral_log.purge.after_days)')
+      ->addOption('status', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Errors: statuses purged, resolved, archived (default: austral_log.purge.statuses)')
+      ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Counts the errors and the antispam rejections to delete, deletes nothing');
   }
 
   /**
@@ -79,6 +85,7 @@ class PurgeCommand extends Command
     if (0 === $days)
     {
       $io->note('The purge is disabled (austral_log.purge.after_days: 0).');
+      $this->purgeRejections($io, (bool) $input->getOption('dry-run'));
 
       return Command::SUCCESS;
     }
@@ -102,12 +109,43 @@ class PurgeCommand extends Command
     if ($input->getOption('dry-run'))
     {
       $io->success(\sprintf('%d error(s) %s for more than %d day(s) would be deleted.', $this->purger->count($days, $statuses), $label, $days));
+      $this->purgeRejections($io, true);
 
       return Command::SUCCESS;
     }
     $deleted = $this->purger->purge($days, $statuses);
     $io->success(\sprintf('%d error(s) %s for more than %d day(s) deleted, with %d occurrence(s).', $deleted['errors'], $label, $days, $deleted['occurrences']));
+    $this->purgeRejections($io, false);
 
     return Command::SUCCESS;
+  }
+
+  /**
+   * purgeRejections
+   *
+   * @param SymfonyStyle $io
+   * @param bool         $dryRun
+   *
+   * @return void
+   */
+  private function purgeRejections(SymfonyStyle $io, bool $dryRun): void
+  {
+    if (null === $this->rejectionPurger)
+    {
+      return;
+    }
+    if (0 === $this->rejectionDays)
+    {
+      $io->note('The purge of the antispam rejections is disabled (austral_log.antispam.retention_days: 0).');
+
+      return;
+    }
+    if ($dryRun)
+    {
+      $io->success(\sprintf('%d antispam rejection(s) of more than %d day(s) ago would be deleted.', $this->rejectionPurger->count($this->rejectionDays), $this->rejectionDays));
+
+      return;
+    }
+    $io->success(\sprintf('%d antispam rejection(s) of more than %d day(s) ago deleted.', $this->rejectionPurger->purge($this->rejectionDays), $this->rejectionDays));
   }
 }

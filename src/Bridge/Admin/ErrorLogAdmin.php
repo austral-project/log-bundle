@@ -103,6 +103,7 @@ final class ErrorLogAdmin extends Admin
     $urls = $this->urls;
     $mapper = $event->getMapper();
     $mapper
+      ->setOptions(['row_header' => 'message'])
       ->add(new ChoicesColumn('status', [
         'label' => 'log.fields.status',
         'choices' => self::statusChoices(),

@@ -16,6 +16,7 @@
 
 1. Register the bundle in `config/bundles.php` if you do not use Symfony Flex.
 2. Create the entities `App\Entity\Austral\LogBundle\ErrorLog` and `App\Entity\Austral\LogBundle\ErrorOccurrence` from the skeletons of `src/Skeleton/Entity/`.
-3. Create the tables: `doctrine:migrations:diff`, then `doctrine:migrations:migrate`.
+3. With form-bundle, create `App\Entity\Austral\LogBundle\AntispamRejection` too, to record the submissions refused by its antispam protection.
+4. Create the tables: `doctrine:migrations:diff`, then `doctrine:migrations:migrate`.
 
 The Monolog configuration of the application does not change: the bundle adds its own handler.

@@ -61,6 +61,47 @@ final class PurgeCommandTest extends TestCase
     self::assertCount(3, $kit->errors()->findAll());
   }
 
+  public function testTheAntispamRejectionsArePurgedWhateverTheOptionsOfTheErrors(): void
+  {
+    $kit = $this->rejections();
+    $tester = new CommandTester(new PurgeCommand($kit->purger, 0, ['resolved'], $kit->rejectionPurger, 30));
+
+    self::assertSame(Command::SUCCESS, $tester->execute(['--dry-run' => true]));
+    self::assertStringContainsString('The purge is disabled', $this->display($tester));
+    self::assertStringContainsString('1 antispam rejection(s) of more than 30 day(s) ago would be deleted.', $this->display($tester));
+    self::assertCount(2, $kit->rejections());
+
+    self::assertSame(Command::SUCCESS, $tester->execute(['--days' => '1', '--dry-run' => true]));
+    self::assertStringContainsString('1 antispam rejection(s) of more than 30 day(s) ago would be deleted.', $this->display($tester));
+
+    self::assertSame(Command::INVALID, $tester->execute(['--days' => 'ten']));
+    self::assertCount(2, $kit->rejections());
+
+    self::assertSame(Command::SUCCESS, $tester->execute(['--status' => ['archived'], '--days' => '1']));
+    self::assertStringContainsString('1 antispam rejection(s) of more than 30 day(s) ago deleted.', $this->display($tester));
+    self::assertCount(1, $kit->rejections());
+  }
+
+  public function testTheAntispamRejectionsAreKeptWithZeroDays(): void
+  {
+    $kit = $this->rejections();
+    $tester = new CommandTester(new PurgeCommand($kit->purger, 90, ['resolved'], $kit->rejectionPurger, 0));
+
+    self::assertSame(Command::SUCCESS, $tester->execute([]));
+    self::assertStringContainsString('The purge of the antispam rejections is disabled', $this->display($tester));
+    self::assertCount(2, $kit->rejections());
+  }
+
+  public function testNothingAboutTheAntispamWithoutItsJournal(): void
+  {
+    $kit = $this->rejections();
+    $tester = new CommandTester(new PurgeCommand($kit->purger, 90, ['resolved']));
+
+    self::assertSame(Command::SUCCESS, $tester->execute([]));
+    self::assertStringNotContainsString('antispam', $this->display($tester));
+    self::assertCount(2, $kit->rejections());
+  }
+
   public function testTheInvalidOptions(): void
   {
     $kit = $this->kit();
@@ -90,6 +131,20 @@ final class PurgeCommandTest extends TestCase
       );
     }
     $kit->clear();
+
+    return $kit;
+  }
+
+  /**
+   * An antispam rejection of October, one of today.
+   */
+  private function rejections(): LogKit
+  {
+    $kit = new LogKit();
+    foreach (['2026-10-01 10:00:00', '2026-11-26 09:00:00'] as $date)
+    {
+      self::assertTrue($kit->rejectionRecorder->record('contact', 'honeypot', '192.0.2.0', new \DateTimeImmutable($date)));
+    }
 
     return $kit;
   }

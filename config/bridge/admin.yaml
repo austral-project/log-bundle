@@ -12,5 +12,6 @@ services:
     arguments:
       $errors: '@Austral\LogBundle\EntityManager\ErrorLogEntityManager'
       $recordingEnabled: '%austral_log.enabled%'
+      $rejections: '@?Austral\LogBundle\EntityManager\AntispamRejectionEntityManager'
     tags:
       - { name: kernel.event_listener, event: 'austral.admin.configuration_check' }

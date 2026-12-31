@@ -43,11 +43,16 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
   {
     // The Monolog handler, the interfaces of the associations and the module of the admin are added before the
     // configuration of the application: the bundle records the errors without its recipe.
+    $config = $this->processConfiguration(new Configuration(), $container->getExtensionConfig($this->getAlias()));
     if (class_exists(AdminModulesPrepender::class))
     {
+      // The last file added is read first: the errors are before the antispam
+      if ($this->isAntispamJournal($container, $config))
+      {
+        AdminModulesPrepender::prepend($container, __DIR__.'/../Bridge/Admin/austral_admin_antispam.yaml');
+      }
       AdminModulesPrepender::prepend($container, __DIR__.'/../Bridge/Admin/austral_admin.yaml');
     }
-    $config = $this->processConfiguration(new Configuration(), $container->getExtensionConfig($this->getAlias()));
 
     if ($container->hasExtension('doctrine'))
     {
@@ -89,6 +94,7 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
     $config = $this->processConfiguration(new Configuration(), $configs);
     $container->setParameter('austral.entity.error_log.class', $config['entities']['error']);
     $container->setParameter('austral.entity.error_occurrence.class', $config['entities']['occurrence']);
+    $container->setParameter('austral.entity.antispam_rejection.class', $config['entities']['antispam_rejection']);
     $container->setParameter('austral_log.enabled', $config['enabled']);
     $container->setParameter('austral_log.level', $config['level']);
     $container->setParameter('austral_log.capture_client_errors', $config['capture_client_errors']);
@@ -96,12 +102,23 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
     $container->setParameter('austral_log.occurrences_limit', $config['occurrences_limit']);
     $container->setParameter('austral_log.purge.after_days', $config['purge']['after_days']);
     $container->setParameter('austral_log.purge.statuses', $config['purge']['statuses']);
+    $container->setParameter('austral_log.antispam.retention_days', $config['antispam']['retention_days']);
+    $container->setParameter('austral_log.antispam.layers', $config['antispam']['layers']);
+    $container->setParameter('austral_log.antispam.excluded_forms', $config['antispam']['excluded_forms']);
 
     $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('services.yaml');
     if ($this->isBundleEnabled($container, 'AustralAdminBundle'))
     {
       $loader->load('bridge/admin.yaml');
+    }
+    if ($this->isAntispamJournal($container, $config))
+    {
+      $loader->load('bridge/form.yaml');
+      if ($this->isBundleEnabled($container, 'AustralAdminBundle'))
+      {
+        $loader->load('bridge/admin_antispam.yaml');
+      }
     }
 
     if ($config['report']['enabled'])
@@ -117,6 +134,22 @@ class AustralLogExtension extends Extension implements PrependExtensionInterface
       $container->setParameter('austral_log.report.limit', $config['report']['limit']);
       $loader->load('report.yaml');
     }
+  }
+
+  /**
+   * isAntispamJournal
+   * The entity is optional: an application that has not created it keeps working, without this journal.
+   *
+   * @param ContainerBuilder     $container
+   * @param array<string, mixed> $config
+   *
+   * @return bool
+   */
+  private function isAntispamJournal(ContainerBuilder $container, array $config): bool
+  {
+    return $config['antispam']['enabled']
+      && $this->isBundleEnabled($container, 'AustralFormBundle')
+      && null !== $container->getReflectionClass($config['entities']['antispam_rejection'], false);
   }
 
   /**

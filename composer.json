@@ -30,6 +30,7 @@
     "doctrine/persistence": "^4.0",
     "monolog/monolog": "^3.5",
     "psr/clock": "^1.0",
+    "psr/log": "^3.0",
     "symfony/config": "^7.4",
     "symfony/console": "^7.4",
     "symfony/dependency-injection": "^7.4",
@@ -44,6 +45,7 @@
   "require-dev": {
     "austral/admin-bundle": "^4.0",
     "austral/entity-file-bundle": "^4.0",
+    "austral/form-bundle": "^4.0",
     "austral/tools-bundle": "^4.0",
     "friendsofphp/php-cs-fixer": "^3.64",
     "phpstan/phpstan": "^2.0",
@@ -61,6 +63,7 @@
   },
   "suggest": {
     "austral/admin-bundle": "For the module of the errors in the back office: list, page of an error, changes of status (Bridge/Admin)",
+    "austral/form-bundle": "To record the submissions refused by its antispam protection (austral_log.antispam)",
     "symfony/mailer": "To send the email report of the errors (austral_log.report)",
     "symfony/security-core": "To record the id of the logged in user with each occurrence",
     "twig/twig": "To render the email report of the errors (austral_log.report)"

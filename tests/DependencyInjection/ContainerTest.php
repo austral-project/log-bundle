@@ -21,7 +21,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
  * The container of the test application (AdminKernel with the admin): each service of the bundle is explicit and
- * private, can be created, and only the austral.log.* and austral.entity_manager.error_log aliases are public. The
+ * private, can be created, and only the austral.log.* and austral.entity_manager.* aliases are public. The
  * report of the errors is disabled in this application: its services are checked by AustralLogExtensionTest.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -39,6 +39,7 @@ final class ContainerTest extends TestCase
    * @var list<string>
    */
   private const array PUBLIC_ALIASES = [
+    'austral.entity_manager.antispam_rejection',
     'austral.entity_manager.error_log',
     'austral.log.purger',
     'austral.log.recorder',

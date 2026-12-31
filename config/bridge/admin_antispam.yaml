@@ -1,0 +1,7 @@
+# Services of the module of the antispam rejections, loaded only with those of form.yaml and AustralAdminBundle
+# (AustralLogExtension).
+services:
+
+  Austral\LogBundle\Bridge\Admin\AntispamRejectionAdmin:
+    tags:
+      - { name: austral.admin }

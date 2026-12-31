@@ -16,6 +16,10 @@ First version of `austral/log-bundle`: the errors of the site, recorded in the d
 
 ### Added
 
+- Journal of the submissions refused by the antispam protection of form-bundle (`austral.form.antispam.rejected`), apart from the errors: entity `AntispamRejection` (table `austral_log_antispam_rejection`, interface, repository, skeleton, `austral.entity_manager.antispam_rejection`), one line by form, layer, masked IP and day with its counter, written by `Record\AntispamRejectionRecorder` on the connection `austral.log.connection`. It never breaks the form: a failure is logged. Loaded only when form-bundle is enabled and the entity exists; needs the form-bundle of this change.
+- Configuration `austral_log.antispam`: `enabled`, `retention_days`, `layers`, `excluded_forms`; `austral_log.entities.antispam_rejection`.
+- `austral:log:purge` also deletes the antispam rejections older than `austral_log.antispam.retention_days` days (`Purge\AntispamRejectionPurger`); `--days` and `--status` are for the errors only.
+- Module `log/antispam` of the admin (`Bridge\Admin\AntispamRejectionAdmin`): list, filters, search, deletions, export; check of its table on the configuration page (only when it cannot be read).
 - `ErrorLog` and `ErrorOccurrence` entities (mapped superclasses), their interfaces, their repositories and the `App\Entity\Austral\LogBundle\` skeletons (tables `austral_log_error` and `austral_log_error_occurrence`).
 - `ErrorStatus` enum: `new`, `in_progress`, `resolved`, `ignored`, `archived`; a resolved or archived error that comes back goes back to `new`.
 - `Monolog\ErrorLogHandler`, added to MonologBundle by the extension (`prepend()`): records from the level `austral_log.level`, from every channel; the 4xx are ignored, except the codes listed in `austral_log.capture_client_errors`.

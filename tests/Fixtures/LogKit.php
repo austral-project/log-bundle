@@ -19,13 +19,16 @@ use Austral\LogBundle\Entity\Interfaces\ErrorLogInterface;
 use Austral\LogBundle\Entity\Interfaces\ErrorOccurrenceInterface;
 use Austral\LogBundle\EntityManager\ErrorLogEntityManager;
 use Austral\LogBundle\Fingerprint\FingerprintGenerator;
+use Austral\LogBundle\Purge\AntispamRejectionPurger;
 use Austral\LogBundle\Purge\ErrorPurger;
+use Austral\LogBundle\Record\AntispamRejectionRecorder;
 use Austral\LogBundle\Record\ErrorRecord;
 use Austral\LogBundle\Record\ErrorRecorder;
 use Austral\LogBundle\Record\ErrorRecordFactory;
 use Austral\LogBundle\Report\ErrorReporter;
 use Austral\LogBundle\Repository\ErrorLogRepository;
 use Austral\LogBundle\Status\StatusManager;
+use Austral\LogBundle\Tests\Fixtures\Entity\AntispamRejection;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorLog;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorOccurrence;
 use Doctrine\Common\EventManager;
@@ -67,6 +70,8 @@ final class LogKit
   public readonly StatusManager $statuses;
   public readonly ErrorPurger $purger;
   public readonly SingleManagerRegistry $registry;
+  public readonly AntispamRejectionRecorder $rejectionRecorder;
+  public readonly AntispamRejectionPurger $rejectionPurger;
 
   public function __construct(int $occurrencesLimit = 50, bool $withSchema = true)
   {
@@ -109,6 +114,9 @@ final class LogKit
     $this->errorManager = new ErrorLogEntityManager($this->doctrine, $this->dispatcher, ErrorLog::class);
     $this->statuses = new StatusManager($this->errorManager, $this->dispatcher, $this->clock);
     $this->purger = new ErrorPurger($registry, $this->dispatcher, ErrorLog::class, ErrorOccurrence::class, $this->clock);
+
+    $this->rejectionRecorder = new AntispamRejectionRecorder($this->logConnection, $registry, AntispamRejection::class);
+    $this->rejectionPurger = new AntispamRejectionPurger($registry, AntispamRejection::class, $this->clock);
   }
 
   public function __destruct()
@@ -201,6 +209,20 @@ final class LogKit
     $occurrences = $this->doctrine->getRepository(ErrorOccurrence::class)->findBy([], ['id' => 'DESC']);
 
     return $occurrences;
+  }
+
+  /**
+   * The antispam rejections of the database, the last inserted first.
+   *
+   * @return list<AntispamRejection>
+   */
+  public function rejections(): array
+  {
+    $this->clear();
+    /** @var list<AntispamRejection> $rejections */
+    $rejections = $this->doctrine->getRepository(AntispamRejection::class)->findBy([], ['id' => 'DESC']);
+
+    return $rejections;
   }
 
   /**

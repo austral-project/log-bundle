@@ -1,0 +1,27 @@
+# Module of the antispam rejections in admin-bundle, added with austral_admin.yaml when form-bundle is enabled,
+# "austral_log.antispam.enabled" is true and the entity exists (AustralLogExtension::prepend()). The application changes
+# or disables it in config/packages/austral_admin.yaml:
+#
+#   austral_admin:
+#     modules:
+#       log:
+#         children:
+#           antispam: { enabled: false }
+#
+# Roles: ROLE_LOG (container), ROLE_LOG_ANTISPAM (list), ROLE_LOG_ANTISPAM_DELETE, ROLE_LOG_ANTISPAM_TRUNCATE,
+# ROLE_LOG_ANTISPAM_DOWNLOAD.
+austral_admin:
+  modules:
+    log:
+      children:
+        antispam:
+          name:                   Antispam
+          picto:                  austral-picto/shield
+          pictoTile:              lock
+          route:                  antispam
+          class:                  Austral\LogBundle\Bridge\Admin\AntispamRejectionAdmin
+          entity_manager:         austral.entity_manager.antispam_rejection
+          translate:              male_c
+          truncate:               true
+          downloadFormats:        [ csv, json ]
+          disabledActions:        [ create, edit, duplicate, toggle, sort ]

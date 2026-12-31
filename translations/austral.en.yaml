@@ -7,6 +7,9 @@ pages:
     logErrors:
       singular:                                 Error
       plural:                                   Errors
+    logAntispam:
+      singular:                                 Antispam rejection
+      plural:                                   Antispam rejections
 
 log:
   actions:
@@ -38,11 +41,26 @@ log:
     url:                                        URL
     route:                                      Route
     userId:                                     User
+    form:                                       Form
+    layer:                                      Layer
+    ip:                                         IP
+    count:                                      Rejections
+  antispam:
+    layers:
+      honeypot:                                 Honeypot
+      token:                                    Token of the form
+      delay:                                    Sent too fast
+      rate_limit:                               Too many submissions
+      content:                                  Forbidden content
+      challenge:                                Proof of work
   occurrences:
     title:                                      '{0} No occurrence kept|{1} The last occurrence|]1,Inf[ The %count% last occurrences'
     none:                                       No occurrence kept.
     context:                                    Context
   configuration:
+    antispam_table:
+      entitled:                                 Table of the antispam rejections
+      description:                              'The table austral_log_antispam_rejection cannot be read: create it with the migrations.'
     enabled:
       entitled:                                 Recording of the errors
       description:                              The errors of the site are recorded ("austral_log.enabled").

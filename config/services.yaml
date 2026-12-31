@@ -39,6 +39,8 @@ services:
       $purger: '@Austral\LogBundle\Purge\ErrorPurger'
       $afterDays: '%austral_log.purge.after_days%'
       $statuses: '%austral_log.purge.statuses%'
+      $rejectionPurger: '@?Austral\LogBundle\Purge\AntispamRejectionPurger'
+      $rejectionDays: '%austral_log.antispam.retention_days%'
     tags:
       - { name: console.command, command: 'austral:log:purge' }
 

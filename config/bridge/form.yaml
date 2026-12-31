@@ -1,0 +1,34 @@
+# Services of the bridge with form-bundle (journal of the antispam rejections), loaded only when AustralFormBundle is
+# enabled, "austral_log.antispam.enabled" is true and the entity exists (AustralLogExtension).
+services:
+
+  Austral\LogBundle\EntityManager\AntispamRejectionEntityManager:
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.antispam_rejection.class%'
+
+  austral.entity_manager.antispam_rejection:
+    alias: Austral\LogBundle\EntityManager\AntispamRejectionEntityManager
+    public: true
+
+  Austral\LogBundle\Record\AntispamRejectionRecorder:
+    arguments:
+      $connection: '@austral.log.connection'
+      $doctrine: '@doctrine'
+      $rejectionClass: '%austral.entity.antispam_rejection.class%'
+      $logger: '@?logger'
+
+  Austral\LogBundle\Bridge\Form\Listener\AntispamRejectionListener:
+    arguments:
+      $recorder: '@Austral\LogBundle\Record\AntispamRejectionRecorder'
+      $layers: '%austral_log.antispam.layers%'
+      $excludedForms: '%austral_log.antispam.excluded_forms%'
+    tags:
+      - { name: kernel.event_listener, event: 'austral.form.antispam.rejected' }
+
+  Austral\LogBundle\Purge\AntispamRejectionPurger:
+    arguments:
+      $doctrine: '@doctrine'
+      $rejectionClass: '%austral.entity.antispam_rejection.class%'
+      $clock: '@?clock'

@@ -48,7 +48,7 @@ final class BundleTest extends TestCase
    */
   public static function resourceFiles(): iterable
   {
-    foreach (['config/services.yaml', 'config/report.yaml', 'config/bridge/admin.yaml', 'translations/austral.en.yaml', 'translations/austral.fr.yaml', 'templates/admin/error.html.twig', 'templates/email/report.html.twig', 'templates/email/report.txt.twig'] as $file)
+    foreach (['config/services.yaml', 'config/report.yaml', 'config/bridge/admin.yaml', 'config/bridge/admin_antispam.yaml', 'config/bridge/form.yaml', 'translations/austral.en.yaml', 'translations/austral.fr.yaml', 'templates/admin/error.html.twig', 'templates/email/report.html.twig', 'templates/email/report.txt.twig'] as $file)
     {
       yield $file => [$file];
     }

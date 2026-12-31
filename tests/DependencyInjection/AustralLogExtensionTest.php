@@ -14,20 +14,28 @@ declare(strict_types=1);
 namespace Austral\LogBundle\Tests\DependencyInjection;
 
 use Austral\AdminBundle\AustralAdminBundle;
+use Austral\FormBundle\AustralFormBundle;
+use Austral\FormBundle\Event\FormEvents;
+use Austral\LogBundle\Bridge\Admin\AntispamRejectionAdmin;
 use Austral\LogBundle\Bridge\Admin\ErrorLogAdmin;
 use Austral\LogBundle\Bridge\Admin\Listener\ConfigurationCheckListener;
+use Austral\LogBundle\Bridge\Form\Listener\AntispamRejectionListener;
 use Austral\LogBundle\Command\PurgeCommand;
 use Austral\LogBundle\Command\ReportCommand;
 use Austral\LogBundle\DependencyInjection\AustralLogExtension;
 use Austral\LogBundle\DependencyInjection\Compiler\LogConnectionPass;
 use Austral\LogBundle\Entity\Interfaces\ErrorLogInterface;
 use Austral\LogBundle\Entity\Interfaces\ErrorOccurrenceInterface;
+use Austral\LogBundle\EntityManager\AntispamRejectionEntityManager;
 use Austral\LogBundle\EntityManager\ErrorLogEntityManager;
 use Austral\LogBundle\Monolog\ErrorLogHandler;
+use Austral\LogBundle\Purge\AntispamRejectionPurger;
 use Austral\LogBundle\Purge\ErrorPurger;
+use Austral\LogBundle\Record\AntispamRejectionRecorder;
 use Austral\LogBundle\Record\ErrorRecorder;
 use Austral\LogBundle\Report\ErrorReporter;
 use Austral\LogBundle\Status\StatusManager;
+use Austral\LogBundle\Tests\Fixtures\Entity\AntispamRejection;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorLog;
 use Austral\LogBundle\Tests\Fixtures\Entity\ErrorOccurrence;
 use Austral\LogBundle\Tests\Fixtures\ExtensionStub;
@@ -37,6 +45,7 @@ use Austral\LogBundle\Tests\Fixtures\SingleManagerRegistry;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -48,6 +57,13 @@ final class AustralLogExtensionTest extends TestCase
 {
   private const array CONFIG = [
     'entities' => ['error' => ErrorLog::class, 'occurrence' => ErrorOccurrence::class],
+  ];
+
+  /**
+   * The configuration with the entity of the antispam rejections, which an application may not have created.
+   */
+  private const array ANTISPAM = [
+    'entities' => ['antispam_rejection' => AntispamRejection::class] + self::CONFIG['entities'],
   ];
 
   public function testTheServicesAreExplicit(): void
@@ -230,12 +246,96 @@ final class AustralLogExtensionTest extends TestCase
     self::assertTrue($container->getParameter('austral_log.enabled'));
   }
 
+  public function testTheAntispamJournal(): void
+  {
+    $container = $this->load(self::ANTISPAM + ['antispam' => ['retention_days' => 7, 'layers' => ['honeypot'], 'excluded_forms' => ['search']]], ['AustralFormBundle' => AustralFormBundle::class, 'AustralAdminBundle' => AustralAdminBundle::class]);
+
+    self::assertSame([['event' => FormEvents::ANTISPAM_REJECTED]], $container->getDefinition(AntispamRejectionListener::class)->getTag('kernel.event_listener'));
+    self::assertSame([[]], $container->getDefinition(AntispamRejectionAdmin::class)->getTag('austral.admin'));
+    self::assertTrue($container->getAlias('austral.entity_manager.antispam_rejection')->isPublic());
+    self::assertSame(AntispamRejection::class, $container->getParameter('austral.entity.antispam_rejection.class'));
+    self::assertSame(7, $container->getParameter('austral_log.antispam.retention_days'));
+    self::assertSame(['honeypot'], $container->getParameter('austral_log.antispam.layers'));
+    self::assertSame(['search'], $container->getParameter('austral_log.antispam.excluded_forms'));
+    foreach ([AntispamRejectionListener::class, AntispamRejectionRecorder::class, AntispamRejectionPurger::class, AntispamRejectionEntityManager::class, AntispamRejectionAdmin::class] as $id)
+    {
+      self::assertFalse($container->getDefinition($id)->isAutowired());
+      self::assertFalse($container->getDefinition($id)->isPublic());
+    }
+  }
+
+  public function testTheAntispamJournalWithoutTheAdmin(): void
+  {
+    $container = $this->load(self::ANTISPAM, ['AustralFormBundle' => AustralFormBundle::class]);
+
+    self::assertTrue($container->hasDefinition(AntispamRejectionListener::class));
+    self::assertFalse($container->hasDefinition(AntispamRejectionAdmin::class));
+  }
+
   /**
-   * @param array<string, mixed> $config
+   * @return iterable<string, array{array<string, mixed>, array<string, class-string>}>
    */
-  private function load(array $config = []): ContainerBuilder
+  public static function noAntispamJournal(): iterable
+  {
+    $bundles = ['AustralFormBundle' => AustralFormBundle::class, 'AustralAdminBundle' => AustralAdminBundle::class];
+    yield 'without form-bundle' => [self::ANTISPAM, ['AustralAdminBundle' => AustralAdminBundle::class]];
+    yield 'disabled' => [self::ANTISPAM + ['antispam' => ['enabled' => false]], $bundles];
+    yield 'entity not created' => [[], $bundles];
+  }
+
+  /**
+   * @param array<string, mixed>        $config
+   * @param array<string, class-string> $bundles
+   */
+  #[DataProvider('noAntispamJournal')]
+  public function testNoAntispamJournal(array $config, array $bundles): void
+  {
+    $container = $this->load($config, $bundles);
+
+    foreach ([AntispamRejectionListener::class, AntispamRejectionRecorder::class, AntispamRejectionPurger::class, AntispamRejectionEntityManager::class, AntispamRejectionAdmin::class] as $id)
+    {
+      self::assertFalse($container->hasDefinition($id), $id);
+    }
+    self::assertSame(['errors'], $this->modules($config, $bundles));
+  }
+
+  public function testTheModuleOfTheAntispamIsAfterTheErrors(): void
+  {
+    self::assertSame(['errors', 'antispam'], $this->modules(self::ANTISPAM, ['AustralFormBundle' => AustralFormBundle::class]));
+  }
+
+  /**
+   * The modules of the container "log" given to admin-bundle, in the order of the configurations.
+   *
+   * @param array<string, mixed>        $config
+   * @param array<string, class-string> $bundles
+   *
+   * @return list<string>
+   */
+  private function modules(array $config, array $bundles): array
   {
     $container = new ContainerBuilder();
+    $container->setParameter('kernel.bundles', $bundles);
+    $container->registerExtension(new ExtensionStub('austral_admin'));
+    $container->prependExtensionConfig('austral_log', $config + self::CONFIG);
+    new AustralLogExtension()->prepend($container);
+    $modules = [];
+    foreach ($container->getExtensionConfig('austral_admin') as $admin)
+    {
+      $modules = [...$modules, ...array_keys($admin['modules']['log']['children'])];
+    }
+
+    return $modules;
+  }
+
+  /**
+   * @param array<string, mixed>        $config
+   * @param array<string, class-string> $bundles
+   */
+  private function load(array $config = [], array $bundles = []): ContainerBuilder
+  {
+    $container = new ContainerBuilder();
+    $container->setParameter('kernel.bundles', $bundles);
     $container->setParameter('kernel.project_dir', LogKit::PROJECT_DIR);
     $container->setParameter('kernel.environment', 'test');
     new AustralLogExtension()->load([$config + self::CONFIG], $container);

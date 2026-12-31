@@ -34,6 +34,7 @@ final class SkeletonTest extends TestCase
   {
     yield 'ErrorLog' => ['ErrorLog'];
     yield 'ErrorOccurrence' => ['ErrorOccurrence'];
+    yield 'AntispamRejection' => ['AntispamRejection'];
   }
 
   /**
@@ -56,6 +57,7 @@ final class SkeletonTest extends TestCase
 
     self::assertSame(['channel', 'exception_class', 'file', 'fingerprint', 'first_seen', 'id', 'last_seen', 'level', 'line', 'message', 'notified_at', 'occurrences', 'regressed_at', 'status', 'status_changed_at'], $this->columns($connection, 'austral_log_error'));
     self::assertSame(['context', 'environment', 'error_id', 'id', 'level', 'message', 'method', 'occurred_at', 'route', 'trace', 'url', 'user_id'], $this->columns($connection, 'austral_log_error_occurrence'));
+    self::assertSame(['count', 'day', 'fingerprint', 'first_seen', 'form', 'id', 'ip', 'last_seen', 'layer'], $this->columns($connection, 'austral_log_antispam_rejection'));
 
     $foreignKeys = $connection->fetchAllAssociative("PRAGMA foreign_key_list('austral_log_error_occurrence')");
     self::assertCount(1, $foreignKeys);
